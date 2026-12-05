@@ -126,10 +126,12 @@ Static assets go in `apps/desktop/public/assets/`.
 - `E2E_SKIP_AUTH=1` / `E2E_MOCK_TASK_EVENTS=1` - Skip onboarding / mock task events (E2E tests)
 - `OPENDESKMATE_OPENCODE_PRINT_LOGS=1` - Pass `--print-logs` to the OpenCode CLI
 - `OPENDESKMATE_LOG_OPENCODE_CONFIG=1` - Log the generated OpenCode config
+- `OPENCODE_CLI_PATH=<file>` - Dev only: run this OpenCode CLI instead of the bundled one. Without it, dev uses the CLI in `node_modules` (the version the app ships with) and falls back to a global install for the current OS, then `opencode` on PATH
 
 ## Testing
 
 - Unit + integration: `pnpm -F @accomplish/desktop test` (Vitest; the secret store uses an in-memory keychain under test)
+- Test isolation: `__tests__/global-setup.ts` and `__tests__/setup.ts` point HOME, APPDATA and XDG folders at a throwaway folder per test file, so stores never write to your real profile. Tests that create temp folders must delete them
 - E2E: `pnpm -F @accomplish/desktop test:e2e` (Playwright, serial execution as Electron requires; each launch gets a temporary `--user-data-dir`)
 - E2E config: `apps/desktop/e2e/playwright.config.ts`
 

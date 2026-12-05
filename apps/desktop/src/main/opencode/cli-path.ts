@@ -1,15 +1,36 @@
 import { app } from 'electron';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { execSync } from 'child_process';
 import { getNodePath } from '../utils/bundled-node';
 
+/** Environment variable that points dev builds at a specific OpenCode CLI instead of the bundled one. */
+export const OPENCODE_CLI_PATH_ENV = 'OPENCODE_CLI_PATH';
+
+type CliCommand = { command: string; args: string[] };
+
 /**
- * Get all possible nvm OpenCode CLI paths by scanning the nvm versions directory
+ * Explicit override from OPENCODE_CLI_PATH. Ignored (with a warning) when the file does not exist.
+ */
+function getConfiguredOpenCodeCli(): CliCommand | null {
+  const configured = process.env[OPENCODE_CLI_PATH_ENV]?.trim();
+  if (!configured) {
+    return null;
+  }
+  if (!fs.existsSync(configured)) {
+    console.warn(`[CLI Path] ${OPENCODE_CLI_PATH_ENV} points to a missing file, ignoring it:`, configured);
+    return null;
+  }
+  return { command: configured, args: [] };
+}
+
+/**
+ * OpenCode CLIs installed by nvm (macOS/Linux): $NVM_DIR/versions/node/<version>/bin/opencode.
  */
 function getNvmOpenCodePaths(): string[] {
-  const homeDir = process.env.HOME || '';
-  const nvmVersionsDir = path.join(homeDir, '.nvm/versions/node');
+  const nvmDir = process.env.NVM_DIR || path.join(os.homedir(), '.nvm');
+  const nvmVersionsDir = path.join(nvmDir, 'versions', 'node');
   const paths: string[] = [];
 
   try {
@@ -30,12 +51,104 @@ function getNvmOpenCodePaths(): string[] {
 }
 
 /**
- * Get the path to the bundled OpenCode CLI.
- *
- * In development: uses node_modules/.bin/opencode
- * In packaged app: uses the bundled CLI from unpacked asar
+ * Well-known global install locations for the current OS, in priority order.
  */
-export function getOpenCodeCliPath(): { command: string; args: string[] } {
+function getGlobalOpenCodeCandidates(): string[] {
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+    const candidates = [path.join(appData, 'npm', 'opencode.cmd')];
+    // nvm-windows exposes the active Node version through a symlink folder.
+    if (process.env.NVM_SYMLINK) {
+      candidates.push(path.join(process.env.NVM_SYMLINK, 'opencode.cmd'));
+    }
+    return candidates;
+  }
+
+  const candidates = [...getNvmOpenCodePaths(), '/usr/local/bin/opencode'];
+  if (process.platform === 'darwin') {
+    candidates.push('/opt/homebrew/bin/opencode');
+  }
+  return candidates;
+}
+
+function findGlobalOpenCodeCli(): string | null {
+  for (const candidate of getGlobalOpenCodeCandidates()) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * The OpenCode CLI installed in this repo's node_modules (dev mode).
+ */
+function findDevBundledOpenCodeCli(): CliCommand | null {
+  // Windows dev: prefer the native opencode.exe shipped via pnpm optional deps.
+  // This avoids opencode.cmd (cmd.exe shim) and is the most reliable way to get NDJSON output.
+  if (process.platform === 'win32') {
+    const packageBin = findDevOpenCodePackageBin();
+    if (packageBin && path.basename(packageBin).toLowerCase() === 'opencode.exe') {
+      return { command: packageBin, args: [] };
+    }
+
+    const winExe = findDevWindowsOpenCodeExe();
+    if (winExe) {
+      return { command: winExe, args: [] };
+    }
+
+    // Older opencode-ai versions expose a JS entrypoint instead of a native exe.
+    if (packageBin) {
+      console.warn('[CLI Path] Windows opencode.exe not found; falling back to node + JS entrypoint:', packageBin);
+      return { command: getNodePath(), args: [packageBin] };
+    }
+  }
+
+  // Use app.getAppPath() instead of process.cwd() as cwd is unpredictable in Electron IPC handlers
+  const binName = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
+  const devCliPath = path.join(app.getAppPath(), 'node_modules', '.bin', binName);
+  if (fs.existsSync(devCliPath)) {
+    return { command: devCliPath, args: [] };
+  }
+
+  return null;
+}
+
+/**
+ * Resolve the CLI in dev mode without falling back to PATH.
+ *
+ * Order: OPENCODE_CLI_PATH, then the CLI bundled in node_modules (the version the app ships with),
+ * then well-known global installs for the current OS.
+ */
+function resolveDevOpenCodeCli(): CliCommand | null {
+  const configured = getConfiguredOpenCodeCli();
+  if (configured) {
+    console.log(`[CLI Path] Using ${OPENCODE_CLI_PATH_ENV}:`, configured.command);
+    return configured;
+  }
+
+  const bundled = findDevBundledOpenCodeCli();
+  if (bundled) {
+    console.log('[CLI Path] Using bundled CLI (dev):', bundled.command, ...bundled.args);
+    return bundled;
+  }
+
+  const global = findGlobalOpenCodeCli();
+  if (global) {
+    console.log('[CLI Path] Bundled CLI not found; using global OpenCode CLI:', global);
+    return { command: global, args: [] };
+  }
+
+  return null;
+}
+
+/**
+ * Get the command used to run the OpenCode CLI.
+ *
+ * In development: OPENCODE_CLI_PATH, then the CLI in node_modules, then a global install, then PATH.
+ * In packaged app: the CLI bundled in the unpacked asar.
+ */
+export function getOpenCodeCliPath(): CliCommand {
   if (app.isPackaged) {
     if (process.platform === 'win32') {
       const winExe = findBundledWindowsOpenCodeExe();
@@ -64,65 +177,12 @@ export function getOpenCodeCliPath(): { command: string; args: string[] } {
       args: [],
     };
   } else {
-    // In development, use global opencode if available
-
-    // Check nvm installations (dynamically scan all versions)
-    const nvmPaths = getNvmOpenCodePaths();
-    for (const opencodePath of nvmPaths) {
-      console.log('[CLI Path] Using nvm OpenCode CLI:', opencodePath);
-      return { command: opencodePath, args: [] };
+    const resolved = resolveDevOpenCodeCli();
+    if (resolved) {
+      return resolved;
     }
 
-    // Check other global installations
-    const globalOpenCodePaths = [
-      // Global npm
-      '/usr/local/bin/opencode',
-      // Homebrew
-      '/opt/homebrew/bin/opencode',
-    ];
-
-    for (const opencodePath of globalOpenCodePaths) {
-      if (fs.existsSync(opencodePath)) {
-        console.log('[CLI Path] Using global OpenCode CLI:', opencodePath);
-        return { command: opencodePath, args: [] };
-      }
-    }
-
-    // Windows dev: prefer the native opencode.exe shipped via pnpm optional deps.
-    // This avoids opencode.cmd (cmd.exe shim) and is the most reliable way to get NDJSON output.
-    if (process.platform === 'win32') {
-      const packageBin = findDevOpenCodePackageBin();
-      if (packageBin && path.basename(packageBin).toLowerCase() === 'opencode.exe') {
-        console.log('[CLI Path] Using opencode-ai package exe (dev):', packageBin);
-        return { command: packageBin, args: [] };
-      }
-
-      const winExe = findDevWindowsOpenCodeExe();
-      if (winExe) {
-        console.log('[CLI Path] Using Windows bundled OpenCode exe (dev):', winExe);
-        return { command: winExe, args: [] };
-      }
-
-      // Fallback (dev): use the opencode-ai package bin directly.
-      // Newer versions expose a native opencode.exe; older versions expose a JS entrypoint.
-      if (packageBin) {
-        const nodePath = getNodePath();
-        console.warn('[CLI Path] Windows opencode.exe not found; falling back to node + JS entrypoint:', packageBin);
-        return { command: nodePath, args: [packageBin] };
-      }
-    }
-
-    // Try bundled CLI in node_modules
-    // Use app.getAppPath() instead of process.cwd() as cwd is unpredictable in Electron IPC handlers
-    const binName = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
-    const devCliPath = path.join(app.getAppPath(), 'node_modules', '.bin', binName);
-    if (fs.existsSync(devCliPath)) {
-      console.log('[CLI Path] Using bundled CLI:', devCliPath);
-      return { command: devCliPath, args: [] };
-    }
-
-    // Final fallback: try 'opencode' on PATH
-    // This handles cases where opencode is installed globally but in a non-standard location
+    // Final fallback: try 'opencode' on PATH (non-standard global install locations)
     console.log('[CLI Path] Falling back to opencode command on PATH');
     return { command: 'opencode', args: [] };
   }
@@ -156,55 +216,8 @@ export function isOpenCodeBundled(): boolean {
 
       return Boolean(findBundledOpenCodePackageBin());
     } else {
-      // In dev mode, actually verify the CLI exists
-
-      // Check nvm installations (dynamically scan all versions)
-      const nvmPaths = getNvmOpenCodePaths();
-      if (nvmPaths.length > 0) {
-        return true;
-      }
-
-      // Check other global installations
-      const globalOpenCodePaths = [
-        // Global npm
-        '/usr/local/bin/opencode',
-        // Homebrew
-        '/opt/homebrew/bin/opencode',
-      ];
-
-      for (const opencodePath of globalOpenCodePaths) {
-        if (fs.existsSync(opencodePath)) {
-          return true;
-        }
-      }
-
-      if (process.platform === 'win32') {
-        if (findDevOpenCodePackageBin()) {
-          return true;
-        }
-
-        const winExe = findDevWindowsOpenCodeExe();
-        if (winExe) {
-          return true;
-        }
-      }
-
-      // Check bundled CLI in node_modules
-      // Use app.getAppPath() instead of process.cwd() as cwd is unpredictable in Electron IPC handlers
-      const binName = process.platform === 'win32' ? 'opencode.cmd' : 'opencode';
-      const devCliPath = path.join(app.getAppPath(), 'node_modules', '.bin', binName);
-      if (fs.existsSync(devCliPath)) {
-        return true;
-      }
-
-      // Final fallback: check if opencode is available on PATH
-      // This handles installations in non-standard locations
-      if (isOpenCodeOnPath()) {
-        return true;
-      }
-
-      // No CLI found
-      return false;
+      // Same lookup as getOpenCodeCliPath(), plus a real PATH check instead of assuming it is there.
+      return resolveDevOpenCodeCli() !== null || isOpenCodeOnPath();
     }
   } catch {
     return false;

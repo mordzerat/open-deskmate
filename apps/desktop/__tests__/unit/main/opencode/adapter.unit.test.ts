@@ -172,6 +172,13 @@ vi.mock('@main/utils/system-path', () => ({
   getExtendedNodePath: vi.fn((basePath: string) => basePath || '/usr/bin'),
 }));
 
+// CLI lookup has its own tests (cli-path.unit.test.ts); here the CLI is simply present.
+vi.mock('@main/opencode/cli-path', () => ({
+  getOpenCodeCliPath: vi.fn(() => ({ command: '/usr/local/bin/opencode', args: [] })),
+  isOpenCodeBundled: vi.fn(() => true),
+  getBundledOpenCodeVersion: vi.fn(() => '1.19.6'),
+}));
+
 // Mock bundled-node
 vi.mock('@main/utils/bundled-node', () => ({
   getBundledNodePaths: vi.fn(() => null),
