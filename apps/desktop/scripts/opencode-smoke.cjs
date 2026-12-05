@@ -47,12 +47,19 @@ const config = {
   permission: 'allow',
 };
 
-const configPath = path.join(os.tmpdir(), `opencode-smoke-${Date.now()}.json`);
+// Throwaway home for OpenCode: keeps the smoke run away from your own OpenCode config and database
+// (a shared database from another OpenCode version can make `run` fail) and leaves nothing behind.
+const smokeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-smoke-'));
+const configPath = path.join(smokeDir, 'opencode.json');
 fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
 
 const env = {
   ...process.env,
   OPENCODE_CONFIG: configPath,
+  XDG_CONFIG_HOME: path.join(smokeDir, 'config'),
+  XDG_DATA_HOME: path.join(smokeDir, 'data'),
+  XDG_STATE_HOME: path.join(smokeDir, 'state'),
+  XDG_CACHE_HOME: path.join(smokeDir, 'cache'),
 };
 
 const args = [
@@ -89,8 +96,10 @@ if (process.platform === 'win32') {
 }
 
 child.on('exit', (code) => {
-  if (fs.existsSync(configPath)) {
-    fs.unlinkSync(configPath);
+  try {
+    fs.rmSync(smokeDir, { recursive: true, force: true, maxRetries: 3 });
+  } catch (error) {
+    console.warn('[smoke] Could not remove', smokeDir, error.message);
   }
   process.exit(code ?? 1);
 });
