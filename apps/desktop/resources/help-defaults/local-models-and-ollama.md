@@ -2,6 +2,8 @@
 
 Open Deskmate can run local models through Ollama (the **Local** tab) or through any OpenAI-compatible local server such as Strata, LM Studio or llama.cpp (a custom provider on the **Cloud** tab; see [Settings: Model & API settings](./settings/model-api-settings.md)).
 
+During first-run setup, the **Connect a model** step has a **Local server** tab: pick Strata, LM Studio, llama.cpp or Custom, check the URL, click **Fetch models**, choose a model and click **Use this model**. No API key is needed unless your server asks for one.
+
 ## When To Use It
 
 Use local models when you want private local inference, offline-friendly drafting, or experimentation with models that are installed on your machine.

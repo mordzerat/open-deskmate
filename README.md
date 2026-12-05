@@ -166,6 +166,11 @@ OpenDeskmate can use any OpenAI-compatible local server as a custom provider. Pr
 Strata (`http://127.0.0.1:47831/v1`), LM Studio (`http://127.0.0.1:1234/v1`) and llama.cpp
 `llama-server` (`http://127.0.0.1:8080/v1`).
 
+On first run, the **Connect a model** step has a **Local server** tab with the same presets plus **Custom**:
+pick a server, check the URL, click **Fetch models**, choose a model and click **Use this model**.
+
+To add or change a server later:
+
 1. Start the server, for example Strata, and check it answers: `curl http://127.0.0.1:47831/v1/models`.
 2. Open **Settings → Cloud Providers → Custom providers** and click the **Strata (local)** preset.
    The URL is editable if your server runs elsewhere.

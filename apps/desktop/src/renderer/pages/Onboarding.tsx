@@ -6,8 +6,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Loader2, Rocket, PlugZap, Wrench, Laptop } from 'lucide-react';
-import type { SelectedModel, OllamaModelInfo, ProviderConfig } from '@accomplish/shared';
+import type { SelectedModel, OllamaModelInfo, ProviderConfig, ModelConfig } from '@accomplish/shared';
 import { DEFAULT_PROVIDERS } from '@accomplish/shared';
+import {
+  CUSTOM_LOCAL_SERVER_KEY,
+  LOCAL_SERVER_CHOICES,
+  buildLocalServerProvider,
+  getLocalServerChoice,
+  localServerProviderId,
+} from '@/lib/local-server-setup';
 
 interface OnboardingPageProps {
   onComplete: () => void;
@@ -43,12 +50,22 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
   const [selectedModelId, setSelectedModelId] = useState('');
 
   // Ollama setup state
-  const [activeTab, setActiveTab] = useState<'cloud' | 'local'>('cloud');
+  const [activeTab, setActiveTab] = useState<'cloud' | 'local' | 'server'>('cloud');
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434');
   const [ollamaModels, setOllamaModels] = useState<OllamaModelInfo[]>([]);
   const [ollamaStatus, setOllamaStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [ollamaError, setOllamaError] = useState<string | null>(null);
   const [selectedOllamaModel, setSelectedOllamaModel] = useState('');
+
+  // Local server (OpenAI-compatible: Strata, LM Studio, llama.cpp, custom) setup state
+  const [serverKey, setServerKey] = useState(LOCAL_SERVER_CHOICES[0].key);
+  const [serverUrl, setServerUrl] = useState(LOCAL_SERVER_CHOICES[0].defaultBaseUrl);
+  const [serverName, setServerName] = useState('');
+  const [serverApiKey, setServerApiKey] = useState('');
+  const [serverModels, setServerModels] = useState<ModelConfig[]>([]);
+  const [serverModelId, setServerModelId] = useState('');
+  const [serverStatus, setServerStatus] = useState<'idle' | 'fetching' | 'saving' | 'saved' | 'error'>('idle');
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
 
   // Skills state
   const [skills, setSkills] = useState<SkillStatus[]>([]);
@@ -105,6 +122,10 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
         const model = await accomplish.getSelectedModel();
         if (model?.provider === 'ollama') {
           setActiveTab('local');
+        } else if (model?.provider && LOCAL_SERVER_CHOICES.some((choice) => choice.presetId === model.provider)) {
+          setActiveTab('server');
+          setServerKey(model.provider);
+          setServerUrl(getLocalServerChoice(model.provider).defaultBaseUrl);
         } else if (model?.provider) {
           setProvider(model.provider);
           if (model.model) {
@@ -235,6 +256,92 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
     }
   };
 
+  const selectServerChoice = (key: string) => {
+    const choice = getLocalServerChoice(key);
+    setServerKey(choice.key);
+    setServerUrl(choice.defaultBaseUrl);
+    setServerName(choice.defaultName);
+    setServerModels([]);
+    setServerModelId('');
+    setServerStatus('idle');
+    setServerMessage(null);
+  };
+
+  const handleFetchServerModels = async () => {
+    const choice = getLocalServerChoice(serverKey);
+    const baseUrl = serverUrl.trim();
+    if (!baseUrl) {
+      setServerStatus('error');
+      setServerMessage('Enter the server URL first.');
+      return;
+    }
+    setServerStatus('fetching');
+    setServerMessage(null);
+    try {
+      const providerId = localServerProviderId(choice, serverName);
+      const result = await accomplish.probeModelProvider({ providerId, baseUrl });
+      if (!result?.ok) {
+        setServerStatus('error');
+        setServerMessage(`Could not list models at ${baseUrl}: ${result?.error || 'unknown error'}. Is the server running?`);
+        return;
+      }
+      if (result.models.length === 0) {
+        setServerStatus('error');
+        setServerMessage('The server responded but listed no models. Load a model in the server, then try again.');
+        return;
+      }
+      setServerModels(result.models);
+      setServerModelId(result.models[0].id);
+      setServerStatus('idle');
+      setServerMessage(`Found ${result.models.length} model${result.models.length === 1 ? '' : 's'}.`);
+    } catch (error) {
+      console.error('Failed to fetch server models:', error);
+      setServerStatus('error');
+      setServerMessage(getIpcErrorMessage(error, 'Unable to fetch models.'));
+    }
+  };
+
+  const handleSaveServer = async () => {
+    const choice = getLocalServerChoice(serverKey);
+    const name = (serverName || choice.defaultName).trim();
+    if (choice.key === CUSTOM_LOCAL_SERVER_KEY && !name) {
+      setServerStatus('error');
+      setServerMessage('Give the server a name.');
+      return;
+    }
+    const model = serverModels.find((entry) => entry.id === serverModelId);
+    if (!model) {
+      setServerStatus('error');
+      setServerMessage('Fetch models and pick one first.');
+      return;
+    }
+    const providerId = localServerProviderId(choice, name);
+    const key = serverApiKey.trim();
+    setServerStatus('saving');
+    setServerMessage(null);
+    try {
+      const providerConfig = buildLocalServerProvider({
+        providerId,
+        name,
+        baseUrl: serverUrl,
+        requiresApiKey: Boolean(key),
+        models: serverModels,
+      });
+      if (key) {
+        await accomplish.addApiKey(providerId, key);
+      }
+      await accomplish.upsertCustomModelProvider(providerConfig);
+      await accomplish.setSelectedModel({ provider: providerId, model: `${providerId}/${model.id}` });
+      setServerApiKey('');
+      setServerStatus('saved');
+      setServerMessage(`Using ${model.displayName || model.id} on ${providerConfig.name}.`);
+    } catch (error) {
+      console.error('Failed to save local server:', error);
+      setServerStatus('error');
+      setServerMessage(getIpcErrorMessage(error, 'Unable to save the server.'));
+    }
+  };
+
   const handleInstallSkill = async (skillId: string) => {
     setInstallingSkills((prev) => [...prev, skillId]);
     setSkillsError(null);
@@ -304,7 +411,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
                   <div className="text-sm font-medium text-foreground">Bring your own model</div>
-                  <p className="text-xs text-muted-foreground mt-1">API keys or Ollama.</p>
+                  <p className="text-xs text-muted-foreground mt-1">API keys, Ollama or a local server.</p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
                   <div className="text-sm font-medium text-foreground">Automate tasks</div>
@@ -324,7 +431,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
                 </div>
                 <div>
                   <h2 className="text-2xl font-semibold text-foreground">Connect a model</h2>
-                  <p className="text-sm text-muted-foreground">Choose cloud API keys or local Ollama.</p>
+                  <p className="text-sm text-muted-foreground">Choose a cloud API key, local Ollama, or a local server such as Strata.</p>
                 </div>
               </div>
 
@@ -343,9 +450,118 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
                 >
                   Local Ollama
                 </Button>
+                <Button
+                  variant={activeTab === 'server' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setActiveTab('server')}
+                  data-testid="onboarding-tab-local-server"
+                >
+                  Local server
+                </Button>
               </div>
 
-              {activeTab === 'cloud' ? (
+              {activeTab === 'server' ? (
+                <div className="space-y-4" data-testid="onboarding-local-server">
+                  <div>
+                    <label className="text-sm font-medium text-foreground">Server</label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {LOCAL_SERVER_CHOICES.map((choice) => (
+                        <Button
+                          key={choice.key}
+                          size="sm"
+                          variant={serverKey === choice.key ? 'default' : 'outline'}
+                          title={choice.description}
+                          onClick={() => selectServerChoice(choice.key)}
+                          data-testid={`onboarding-server-${choice.key}`}
+                        >
+                          {choice.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {serverKey === CUSTOM_LOCAL_SERVER_KEY && (
+                      <div>
+                        <label className="text-sm font-medium text-foreground">Name</label>
+                        <Input
+                          className="mt-2"
+                          placeholder="My server"
+                          value={serverName}
+                          onChange={(e) => setServerName(e.target.value)}
+                        />
+                      </div>
+                    )}
+                    <div className={serverKey === CUSTOM_LOCAL_SERVER_KEY ? '' : 'md:col-span-2'}>
+                      <label className="text-sm font-medium text-foreground">Server URL</label>
+                      <Input
+                        className="mt-2"
+                        placeholder="http://127.0.0.1:8000/v1"
+                        value={serverUrl}
+                        onChange={(e) => setServerUrl(e.target.value)}
+                        data-testid="onboarding-server-url"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      onClick={handleFetchServerModels}
+                      disabled={serverStatus === 'fetching' || serverStatus === 'saving'}
+                      data-testid="onboarding-server-fetch"
+                    >
+                      {serverStatus === 'fetching' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Fetch models'}
+                    </Button>
+                    {serverModels.length > 0 && <Badge variant="secondary">Connected</Badge>}
+                  </div>
+                  {serverModels.length > 0 && (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div>
+                        <label className="text-sm font-medium text-foreground">Model</label>
+                        <select
+                          className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                          value={serverModelId}
+                          onChange={(e) => setServerModelId(e.target.value)}
+                          data-testid="onboarding-server-model"
+                        >
+                          {serverModels.map((model) => (
+                            <option key={model.id} value={model.id}>{model.displayName || model.id}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground">API key (optional)</label>
+                        <Input
+                          className="mt-2"
+                          type="password"
+                          placeholder="Only if your server needs one"
+                          value={serverApiKey}
+                          onChange={(e) => setServerApiKey(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {serverMessage && (
+                    <p className={`text-xs ${serverStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      {serverStatus === 'saved' && <CheckCircle2 className="mr-1 inline h-4 w-4 text-success" />}
+                      {serverMessage}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      onClick={handleSaveServer}
+                      disabled={serverModels.length === 0 || serverStatus === 'saving' || serverStatus === 'fetching'}
+                      data-testid="onboarding-server-save"
+                    >
+                      {serverStatus === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Use this model'}
+                    </Button>
+                    <Button variant="outline" onClick={() => setStepIndex(2)}>
+                      Skip for now
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    You can change the server, its models and the thinking level later in Settings &gt; Model &amp; API settings.
+                  </p>
+                </div>
+              ) : activeTab === 'cloud' ? (
                 <div className="space-y-4">
                   {cloudProviders.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
