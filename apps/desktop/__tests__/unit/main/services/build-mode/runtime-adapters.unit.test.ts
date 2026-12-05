@@ -68,3 +68,27 @@ describe('build runtime command inference', () => {
     expect(detection.commands.testCommand).toBe('pnpm run test');
   });
 });
+
+describe('build runtime detection for unrecognized folders', () => {
+  test('an empty folder is not treated as a Next.js app', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opendeskmate-runtime-'));
+    tempDirs.push(dir);
+    fs.writeFileSync(path.join(dir, 'README.md'), '# New app');
+
+    const detection = detectProjectRuntime(dir);
+
+    expect(detection.projectType).toBe('unknown');
+    expect(detection.runtimeAdapterId).toBe('generic-node-runtime');
+    expect(detection.confidence).toBe(0);
+    expect(detection.requiresPort).toBe(false);
+    expect(detection.commands.startCommand).toBeNull();
+    expect(detection.commands.runCommand).toBeNull();
+    expect(detection.commands.buildCommand).toBeNull();
+  });
+
+  test('a Next.js app is still detected as Next.js', () => {
+    const detection = detectProjectRuntime(makeProject({ scripts: { dev: 'next dev' }, dependencies: { next: '^16.0.0' } }));
+    expect(detection.projectType).toBe('nextjs');
+    expect(detection.commands.startCommand).toBe('npm run dev');
+  });
+});

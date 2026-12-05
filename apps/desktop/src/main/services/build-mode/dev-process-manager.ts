@@ -573,7 +573,9 @@ class DevProcessManager {
       this.appendLog(session, 'system', `Workspace switched to ${normalizedRelativePath}.`);
     }
 
-    if (!session.detection) {
+    // Detect again while the folder is unrecognized, so an app the agent just created
+    // (e.g. a new package.json) is picked up without switching folders.
+    if (!session.detection || (session.detection.projectType === 'unknown' && !this.hasRunningProcesses(session))) {
       session.detection = detectProjectRuntime(session.workspaceRoot);
     }
 

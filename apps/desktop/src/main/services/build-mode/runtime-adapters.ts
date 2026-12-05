@@ -254,13 +254,16 @@ export function detectProjectRuntime(workspaceRoot: string): BuildProjectDetecti
     .sort((a, b) => b.score - a.score);
 
   const best = scored[0];
-  const adapter = best?.adapter ?? ADAPTERS[ADAPTERS.length - 1];
-  const confidence = Number.isFinite(best?.score) ? Math.max(0, Math.min(1, best.score)) : 0;
+  // Nothing recognized (e.g. an empty folder for a new app): use the generic adapter, which has
+  // no start command or port, instead of the first adapter in the list (Next.js).
+  const recognized = Boolean(best) && Number.isFinite(best.score) && best.score > 0;
+  const adapter = recognized ? best.adapter : ADAPTERS[ADAPTERS.length - 1];
+  const confidence = recognized ? Math.min(1, best.score) : 0;
   const commands = adapter.resolveCommands(inspection);
 
   return {
     runtimeAdapterId: adapter.id,
-    projectType: adapter.projectType,
+    projectType: recognized ? adapter.projectType : 'unknown',
     category: adapter.category,
     previewStrategy: adapter.previewStrategy,
     confidence,
