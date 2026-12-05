@@ -19,8 +19,8 @@ vi.mock('@main/store/agents', () => ({
 }));
 vi.mock('@main/store/taskModelOverrides', () => ({ getTaskModelOverride: () => null }));
 
-const ensureDefaultAgentWorkspace = vi.hoisted(() => vi.fn((agentId: string) => `/default/${agentId}`));
-vi.mock('@main/services/agent-workspace-default', () => ({ ensureDefaultAgentWorkspace }));
+const ensureAgentWorkspace = vi.hoisted(() => vi.fn((agentId: string) => `/default/${agentId}`));
+vi.mock('@main/services/agent-workspace-default', () => ({ ensureAgentWorkspace }));
 
 import { getAgentContext } from '@main/services/agent-context';
 
@@ -28,18 +28,18 @@ describe('getAgentContext() workspace folder', () => {
   beforeEach(() => {
     state.globalRoot = null;
     state.agents = [{ id: 'main', name: 'Main', workspaceRoot: undefined }];
-    ensureDefaultAgentWorkspace.mockClear();
+    ensureAgentWorkspace.mockClear();
   });
 
   it('falls back to the agent default folder when nothing is configured (fresh install)', () => {
     expect(getAgentContext().workspaceRoot).toBe('/default/main');
-    expect(ensureDefaultAgentWorkspace).toHaveBeenCalledWith('main');
+    expect(ensureAgentWorkspace).toHaveBeenCalledWith('main');
   });
 
   it('uses the folder chosen in Settings', () => {
     state.globalRoot = '/chosen/in/settings';
     expect(getAgentContext().workspaceRoot).toBe('/chosen/in/settings');
-    expect(ensureDefaultAgentWorkspace).not.toHaveBeenCalled();
+    expect(ensureAgentWorkspace).not.toHaveBeenCalled();
   });
 
   it("prefers the agent's own folder over the Settings folder", () => {

@@ -27,10 +27,11 @@ import {
   switchBuildGitBranch,
   updateBuildGitRemote,
 } from '@main/services/build-mode/git-service';
+import { resolveAgentWorkspaceRoot } from '@main/services/build-mode/file-service';
+import { getDefaultAgentWorkspacesRoot } from '@main/services/agent-workspace-default';
 
-const DEFAULT_AGENT_WORKSPACES_ROOT = process.platform === 'win32'
-  ? 'C:/agent-workspaces'
-  : path.join(os.homedir(), 'agent-workspaces');
+// Under test this is inside the run's throwaway home folder (see __tests__/global-setup.ts).
+const DEFAULT_AGENT_WORKSPACES_ROOT = getDefaultAgentWorkspacesRoot();
 
 const tempAgentRoots: string[] = [];
 
@@ -45,7 +46,7 @@ function hasGit(): boolean {
 
 function createAgentWorkspace(): { agentId: string; root: string } {
   const agentId = `git-test-${randomUUID()}`;
-  const root = path.join(DEFAULT_AGENT_WORKSPACES_ROOT, agentId);
+  const root = resolveAgentWorkspaceRoot(agentId);
   fs.rmSync(root, { recursive: true, force: true });
   fs.mkdirSync(root, { recursive: true });
   tempAgentRoots.push(root);

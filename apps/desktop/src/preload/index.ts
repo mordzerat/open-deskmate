@@ -767,6 +767,8 @@ const accomplishAPI = {
   },
   getBuildWorkspaceRoot: (payload: { agentId: string }): Promise<{ workspaceRoot: string }> =>
     ipcRenderer.invoke('build-mode:workspace:root', payload),
+  setBuildWorkspaceRoot: (payload: { agentId: string; folder: string | null }): Promise<{ workspaceRoot: string }> =>
+    ipcRenderer.invoke('build-mode:workspace:set-root', payload),
   openBuildWorkspacePath: (payload: { agentId: string; relativePath?: string }): Promise<{ ok: boolean; path: string; error?: string }> =>
     ipcRenderer.invoke('build-mode:workspace:open', payload),
   revealBuildWorkspacePath: (payload: { agentId: string; relativePath?: string }): Promise<{ ok: boolean; path: string; error?: string }> =>

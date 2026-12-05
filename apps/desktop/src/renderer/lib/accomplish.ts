@@ -654,6 +654,8 @@ interface AccomplishAPI {
   closeBuildTerminalSession(payload: { agentId: string; sessionId: string }): Promise<BuildTerminalSnapshot>;
   onBuildTerminalEntry(callback: (payload: { agentId: string; sessionId: string; entry: BuildTerminalEntry }) => void): (() => void);
   getBuildWorkspaceRoot(payload: { agentId: string }): Promise<{ workspaceRoot: string }>;
+  /** Use any folder as the agent's Build working folder; null goes back to <data folder>/workspace/<agent>. */
+  setBuildWorkspaceRoot(payload: { agentId: string; folder: string | null }): Promise<{ workspaceRoot: string }>;
   openBuildWorkspacePath(payload: { agentId: string; relativePath?: string }): Promise<{ ok: boolean; path: string; error?: string }>;
   revealBuildWorkspacePath(payload: { agentId: string; relativePath?: string }): Promise<{ ok: boolean; path: string; error?: string }>;
   getBuildWorkspaceFingerprint(payload: { agentId: string; relativePath?: string }): Promise<BuildWorkspaceFingerprint>;

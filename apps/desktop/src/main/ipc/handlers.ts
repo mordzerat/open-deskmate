@@ -133,6 +133,7 @@ resolvePathInWorkspace,
 resolveWorkspaceBaseline,
 writeWorkspaceFile,
 } from '../services/build-mode/file-service';
+import { setAgentWorkspaceRoot } from '../services/agent-workspace-default';
 import {
 addBuildGitRemote,
 applyBuildGitStash,
@@ -5899,6 +5900,15 @@ export function registerIPCHandlers(): void {
   handle('build-mode:workspace:root', async (_event: IpcMainInvokeEvent, payload: { agentId?: unknown }) => {
     const agentId = sanitizeString(payload?.agentId, 'agentId', 64);
     return { workspaceRoot: resolveAgentWorkspaceRoot(agentId) };
+  });
+
+  // Use any folder as the agent's Build working folder (null = back to <data folder>/workspace/<agent>).
+  handle('build-mode:workspace:set-root', async (_event: IpcMainInvokeEvent, payload: { agentId?: unknown; folder?: unknown }) => {
+    const agentId = sanitizeString(payload?.agentId, 'agentId', 64);
+    const folder = payload?.folder === null || payload?.folder === undefined
+      ? null
+      : sanitizeString(payload.folder, 'folder', 1024);
+    return { workspaceRoot: setAgentWorkspaceRoot(agentId, folder) };
   });
 
   handle('build-mode:workspace:open', async (_event: IpcMainInvokeEvent, payload: { agentId?: unknown; relativePath?: unknown }) => {

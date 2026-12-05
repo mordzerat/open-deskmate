@@ -10517,16 +10517,36 @@ export default function BuildPage() {
       }
 
       const relative = toWorkspaceRelativePath(root, selectedFolder);
-      if (!relative) {
-        setError(`Selected folder must be inside this agent workspace: ${root}`);
+      if (relative) {
+        attemptWorkspacePathChange(relative, 'Change workspace path');
         return;
       }
 
-      attemptWorkspacePathChange(relative, 'Change workspace path');
+      // Outside the current folder: make the selected folder this agent's Build folder.
+      if (snapshot?.runtime.status === 'running' || snapshot?.runtime.status === 'starting') {
+        setError('Stop the preview before switching to a different folder.');
+        return;
+      }
+      const result = await accomplish.setBuildWorkspaceRoot({ agentId: activeAgentId, folder: selectedFolder });
+      setAgentWorkspaceRoot(result.workspaceRoot);
+      attemptWorkspacePathChange('.', 'Change workspace folder');
+      await Promise.all([refreshSnapshot(), refreshTree(), refreshFingerprint(), refreshGitSummary()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, [accomplish, activeAgentId, agentWorkspaceRoot, attemptWorkspacePathChange, snapshot?.workspaceRoot, workspaceRelativePath]);
+  }, [
+    accomplish,
+    activeAgentId,
+    agentWorkspaceRoot,
+    attemptWorkspacePathChange,
+    refreshFingerprint,
+    refreshGitSummary,
+    refreshSnapshot,
+    refreshTree,
+    snapshot?.runtime.status,
+    snapshot?.workspaceRoot,
+    workspaceRelativePath,
+  ]);
 
   const handleRenameHistorySession = useCallback(async (session: BuildTaskSessionListItem) => {
     const nextTitle = window.prompt('Rename task session', session.title);

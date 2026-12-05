@@ -304,7 +304,8 @@ pnpm dev:clean
 ```
 
 In development the app keeps its data in a git-ignored `.dev-data` folder at the repo root, so every clone
-starts empty and nothing local can be committed by accident.
+starts empty and nothing local can be committed by accident. Agents work in `.dev-data/workspace/<agent>`
+by default; use **Select folder** in Build mode to point an agent at any other folder.
 
 ### Available Commands
 

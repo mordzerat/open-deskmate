@@ -92,6 +92,7 @@ Renderer
 | Started with `--user-data-dir=<path>` (E2E tests) | that path |
 
 - Settings, tasks, history, plugins, skills, logs and the bundled OpenCode's config/data/state/cache (`opencode-xdg*` folders) all live there.
+- Each agent's working folder (Build mode, and Chat when no folder is set) defaults to `<data folder>/workspace/<agent>` (`src/main/services/agent-workspace-default.ts`). Build mode's "Select folder" accepts any folder; the choice is saved per agent in the `build-workspaces` store, relative to the data folder when it is inside it, so moving the install keeps working. Older versions used `C:\agent-workspaces\<agent>` (`~/agent-workspaces/<agent>` elsewhere); such a folder is kept only if it holds the user's own files.
 - The NSIS uninstaller (`apps/desktop/resources/installer.nsh`) keeps `<install dir>/data` on updates and on "Keep app data", and removes it on "Remove app data".
 - **Secrets never go there.** API keys and tokens are stored only in the OS keychain. If the keychain is unavailable, saving fails with `KeychainUnavailableError`. Custom provider keys reach OpenCode through `{env:OPENDESKMATE_PROVIDER_KEY_<ID>}` placeholders, never as plain text in `opencode.json`.
 

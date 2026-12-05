@@ -2,7 +2,7 @@ import type { AgentProfile, SelectedModel } from '@accomplish/shared';
 import { getWorkspaceRoot, getActiveAgentId, setActiveAgentId, getSelectedModel } from '../store/appSettings';
 import { getAgent, getDefaultAgentId, listAgents, normalizeAgentIdForStore } from '../store/agents';
 import { getTaskModelOverride } from '../store/taskModelOverrides';
-import { ensureDefaultAgentWorkspace } from './agent-workspace-default';
+import { ensureAgentWorkspace } from './agent-workspace-default';
 
 export interface AgentContext {
   agentId: string;
@@ -81,9 +81,9 @@ function resolveValidAgentId(requested?: string): string {
 export function getAgentContext(requestedAgentId?: string): AgentContext {
   const agentId = resolveValidAgentId(requestedAgentId);
   const agent = getAgent(agentId) || listAgents()[0];
-  // A folder chosen for the agent or in Settings wins; otherwise use the agent's default folder
+  // A folder chosen for the agent or in Settings wins; otherwise use the agent's Build folder
   // (the same one Build mode uses), so tasks, memory and session logs work on a fresh install.
-  const workspaceRoot = agent?.workspaceRoot || getWorkspaceRoot() || ensureDefaultAgentWorkspace(agentId);
+  const workspaceRoot = agent?.workspaceRoot || getWorkspaceRoot() || ensureAgentWorkspace(agentId);
   const systemPromptAppend = agent?.systemPromptAppend;
   const selectedModel = agent?.selectedModel;
 

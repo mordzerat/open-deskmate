@@ -16,7 +16,7 @@ import type {
   BuildWorkspaceDiff,
   BuildWorkspaceFileContent,
 } from '@accomplish/shared';
-import { ensureDefaultAgentWorkspace, normalizeAgentWorkspaceId } from '../agent-workspace-default';
+import { ensureAgentWorkspace, normalizeAgentWorkspaceId } from '../agent-workspace-default';
 
 
 const SKIP_BASELINE_DIRS = new Set([
@@ -69,7 +69,7 @@ interface BaselineFileRecord {
 }
 
 export function resolveAgentWorkspaceRoot(agentId: string): string {
-  return ensureDefaultAgentWorkspace(agentId);
+  return ensureAgentWorkspace(agentId);
 }
 
 export function resolvePathInWorkspace(agentId: string, relativePath = '.'): string {
