@@ -29,6 +29,32 @@ import type {
   PermissionRequest,
 } from '@accomplish/shared';
 
+/** Sent on a thinking-fallback retry when the session already holds the user's message. */
+export const THINKING_FALLBACK_RETRY_PROMPT =
+  'Your previous attempt failed before replying. Please respond to my previous message.';
+
+/**
+ * Config for retrying a run after the provider rejected thinking parameters.
+ *
+ * OpenCode stores the user's message in the session before calling the provider, so the failed run's
+ * session already contains it (and its attachments). Retrying in that session with the original prompt
+ * would send the message twice; instead continue it with a short follow-up and no attachments.
+ * Without a known session (the run failed before one was created), retry the original request as is.
+ */
+export function buildThinkingFallbackRetryConfig(config: TaskConfig, failedSessionId: string | null): TaskConfig {
+  const sessionId = failedSessionId || config.sessionId;
+  if (!sessionId) {
+    return { ...config, thinkingFallbackAttempted: true };
+  }
+  return {
+    ...config,
+    sessionId,
+    cliPromptOverride: THINKING_FALLBACK_RETRY_PROMPT,
+    attachedFiles: undefined,
+    thinkingFallbackAttempted: true,
+  };
+}
+
 const TOOL_LOOP_CONSECUTIVE_REPEAT_LIMIT = 3;
 const TOOL_LOOP_SIGNATURE_REPEAT_LIMIT = 5;
 const TOOL_LOOP_TOTAL_CALL_LIMIT = 80;
@@ -944,7 +970,7 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     // inside double-quoted strings, which corrupts prompts that contain
     // special characters. A temp file bypasses shell interpretation entirely.
     const promptFile = path.join(app.getPath('temp'), `opencode-prompt-${Date.now()}.txt`);
-    fs.writeFileSync(promptFile, config.prompt, 'utf-8');
+    fs.writeFileSync(promptFile, config.cliPromptOverride ?? config.prompt, 'utf-8');
     this.promptFilePath = promptFile;
 
     // OpenCode CLI uses: opencode run "message" --format json
@@ -1416,7 +1442,7 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
       // the rest of the session and retry the same task once.
       suppressThinkingForModel(thinkingFallbackModel);
       console.warn('[OpenCode CLI] Provider rejected thinking parameters; retrying without them:', thinkingFallbackModel);
-      recoveryConfig = { ...this.currentConfig, thinkingFallbackAttempted: true };
+      recoveryConfig = buildThinkingFallbackRetryConfig(this.currentConfig, this.currentSessionId);
       retryingWithoutThinking = true;
     } else if (!this.hasCompleted && !this.pendingComplete) {
       // Only emit complete/error if we haven't already received a result message

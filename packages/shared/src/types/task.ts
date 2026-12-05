@@ -53,6 +53,11 @@ export interface TaskConfig {
   parentTaskId?: string;
   /** Internal: set when this run is the retry after the provider rejected thinking parameters. */
   thinkingFallbackAttempted?: boolean;
+  /**
+   * Internal: text sent to the CLI instead of `prompt`, used when retrying in a session that already holds
+   * the user's message. `prompt` stays unchanged because task heuristics (browser skill, model fallback) read it.
+   */
+  cliPromptOverride?: string;
 }
 
 export interface Task {

@@ -1035,3 +1035,38 @@ describe('OpenCode Adapter Module', () => {
     });
   });
 });
+
+describe('buildThinkingFallbackRetryConfig', () => {
+  it('continues the failed session with a short follow-up instead of resending the prompt', async () => {
+    const { buildThinkingFallbackRetryConfig, THINKING_FALLBACK_RETRY_PROMPT } = await import('@main/opencode/adapter');
+    const config = { prompt: 'Summarise report.pdf', sessionId: 'ses_prev', attachedFiles: ['report.pdf'] };
+
+    const retry = buildThinkingFallbackRetryConfig(config, 'ses_prev');
+
+    expect(retry).toMatchObject({
+      prompt: 'Summarise report.pdf',
+      sessionId: 'ses_prev',
+      cliPromptOverride: THINKING_FALLBACK_RETRY_PROMPT,
+      thinkingFallbackAttempted: true,
+    });
+    expect(retry.attachedFiles).toBeUndefined();
+  });
+
+  it('continues the session the failed run created for a new task', async () => {
+    const { buildThinkingFallbackRetryConfig } = await import('@main/opencode/adapter');
+
+    const retry = buildThinkingFallbackRetryConfig({ prompt: 'Hello' }, 'ses_new');
+
+    expect(retry.sessionId).toBe('ses_new');
+    expect(retry.cliPromptOverride).toBeDefined();
+  });
+
+  it('retries the original request when no session exists yet', async () => {
+    const { buildThinkingFallbackRetryConfig } = await import('@main/opencode/adapter');
+    const config = { prompt: 'Hello', attachedFiles: ['a.txt'] };
+
+    const retry = buildThinkingFallbackRetryConfig(config, null);
+
+    expect(retry).toEqual({ ...config, thinkingFallbackAttempted: true });
+  });
+});
