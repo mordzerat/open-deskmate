@@ -6,10 +6,13 @@ import { fileURLToPath } from "url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const isWindows = process.platform === "win32";
 
-// Use a user-writable location for tmp and profiles (app bundle is read-only when installed)
-// On macOS: ~/Library/Application Support/Accomplish/dev-browser/
-// Fallback: system temp directory
+// Use a user-writable location for tmp and profiles (app bundle is read-only when installed).
+// The app passes DEV_BROWSER_DATA_DIR (<app data folder>/dev-browser) so this follows the
+// portable data folder. The per-OS folders below are only used when the script runs on its own.
 function getDataDir(): string {
+  if (process.env.DEV_BROWSER_DATA_DIR) {
+    return process.env.DEV_BROWSER_DATA_DIR;
+  }
   const homeDir = process.env.HOME || process.env.USERPROFILE || "";
   if (process.platform === "darwin") {
     return join(homeDir, "Library", "Application Support", "Accomplish", "dev-browser");
@@ -121,10 +124,16 @@ function resolveNodePath(): string | null {
 }
 
 function resolveNpxCli(): string | null {
-  if (process.env.NODE_BIN_PATH) {
-    const candidate = join(process.env.NODE_BIN_PATH, "node_modules", "npm", "bin", "npx-cli.js");
-    if (existsSync(candidate)) {
-      return candidate;
+  // Bundled Node (packaged app) first, then the npm that ships next to the node in use (dev).
+  const binDirs = [process.env.NODE_BIN_PATH, dirname(process.execPath)].filter(Boolean) as string[];
+  for (const binDir of binDirs) {
+    for (const candidate of [
+      join(binDir, "node_modules", "npm", "bin", "npx-cli.js"),
+      join(binDir, "..", "lib", "node_modules", "npm", "bin", "npx-cli.js"),
+    ]) {
+      if (existsSync(candidate)) {
+        return candidate;
+      }
     }
   }
 
@@ -138,10 +147,10 @@ function installPlaywrightChromium(): void {
   console.log("This may take 1-2 minutes.");
   console.log("========================================\n");
 
-  const nodePath = resolveNodePath();
+  const nodePath = resolveNodePath() ?? process.execPath;
   const npxCli = resolveNpxCli();
-  if (!nodePath || !npxCli) {
-    throw new Error("Bundled Node.js/npm not found. Ensure NODE_BIN_PATH is set.");
+  if (!npxCli) {
+    throw new Error("npm's npx not found next to Node.js. Set NODE_BIN_PATH to a Node.js folder that includes npm.");
   }
 
   console.log(`Using node from: ${nodePath}`);

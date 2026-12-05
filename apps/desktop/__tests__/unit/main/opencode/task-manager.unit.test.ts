@@ -362,6 +362,28 @@ describe('Task Manager Module', () => {
         expect(callbacks.onProgress).toHaveBeenCalled();
       });
 
+      it('keeps running the task when the browser server cannot start', async () => {
+        // No browser server responds and its start script is missing (fs.existsSync -> false).
+        vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('connection refused'))));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+          const manager = new TaskManager();
+          const callbacks = createMockCallbacks();
+          await manager.startTask('task-browser', { prompt: 'Test', requiresBrowser: true }, callbacks);
+
+          await vi.waitFor(() =>
+            expect(callbacks.onProgress).toHaveBeenCalledWith(
+              expect.objectContaining({ message: expect.stringContaining('continuing without it') })
+            )
+          );
+          expect(callbacks.onError).not.toHaveBeenCalled();
+          expect(manager.hasActiveTask('task-browser')).toBe(true);
+        } finally {
+          vi.unstubAllGlobals();
+        }
+      });
+
       it('should cleanup task on completion and process queue', async () => {
         // Arrange
         const manager = new TaskManager({ maxConcurrentTasks: 1 });

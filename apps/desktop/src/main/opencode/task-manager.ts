@@ -14,7 +14,6 @@ import { getBrowserProfile } from '../store/appSettings';
 import { spawn, spawnSync } from 'child_process';
 import path from 'path';
 import fs from 'fs';
-import os from 'os';
 import { detectTaskNeedsBrowser } from '../services/task-intent';
 import type {
   TaskConfig,
@@ -73,66 +72,29 @@ function isSystemChromeInstalled(): boolean {
   return fs.existsSync('/usr/bin/google-chrome') || fs.existsSync('/usr/bin/chromium-browser');
 }
 
-function getDevBrowserDataDirs(): string[] {
-  const homeDir = os.homedir();
-  const dirs = new Set<string>();
-
-  if (process.platform === 'darwin') {
-    dirs.add(path.join(homeDir, 'Library', 'Application Support', 'Accomplish', 'dev-browser'));
-  } else if (process.platform === 'win32') {
-    dirs.add(path.join(process.env.APPDATA || homeDir, 'Accomplish', 'dev-browser'));
-  } else {
-    dirs.add(path.join(homeDir, '.accomplish', 'dev-browser'));
-  }
-
-  if (app.isReady()) {
-    dirs.add(path.join(app.getPath('userData'), 'dev-browser'));
-  }
-
-  return Array.from(dirs);
+/**
+ * Where the browser server keeps its profiles, temp files and downloaded Chromium:
+ * `<app data folder>/dev-browser`, so it follows the portable data folder.
+ * Passed to the server as DEV_BROWSER_DATA_DIR.
+ */
+function getDevBrowserDataDir(): string {
+  return path.join(app.getPath('userData'), 'dev-browser');
 }
 
-function getPreferredDevBrowserPlaywrightDir(): string | null {
-  const dataDirs = getDevBrowserDataDirs();
-  const dataDir = dataDirs.length > 0 ? dataDirs[0] : null;
-  return dataDir ? path.join(dataDir, 'playwright-browsers') : null;
+function getDevBrowserPlaywrightDir(): string {
+  return path.join(getDevBrowserDataDir(), 'playwright-browsers');
 }
 
 /**
- * Check if Playwright Chromium is installed
+ * Check if Playwright Chromium is installed where the browser server looks for it.
+ * Other Playwright caches are ignored: the server pins PLAYWRIGHT_BROWSERS_PATH to its own folder.
  */
 function isPlaywrightInstalled(): boolean {
-  const homeDir = os.homedir();
-  const possiblePaths = new Set<string>();
-
-  if (process.env.PLAYWRIGHT_BROWSERS_PATH) {
-    possiblePaths.add(process.env.PLAYWRIGHT_BROWSERS_PATH);
+  try {
+    return fs.readdirSync(getDevBrowserPlaywrightDir()).some((entry) => entry.startsWith('chromium'));
+  } catch {
+    return false;
   }
-
-  for (const dataDir of getDevBrowserDataDirs()) {
-    possiblePaths.add(path.join(dataDir, 'playwright-browsers'));
-  }
-
-  possiblePaths.add(path.join(homeDir, 'Library', 'Caches', 'ms-playwright')); // macOS
-  possiblePaths.add(path.join(homeDir, '.cache', 'ms-playwright')); // Linux
-
-  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-    possiblePaths.add(path.join(process.env.LOCALAPPDATA, 'ms-playwright'));
-  }
-
-  for (const playwrightDir of possiblePaths) {
-    if (fs.existsSync(playwrightDir)) {
-      try {
-        const entries = fs.readdirSync(playwrightDir);
-        if (entries.some((entry) => entry.startsWith('chromium'))) {
-          return true;
-        }
-      } catch {
-        continue;
-      }
-    }
-  }
-  return false;
 }
 
 function resolveTsxCli(devBrowserDir: string): string | null {
@@ -176,16 +138,16 @@ async function installPlaywrightChromium(
       const delimiter = process.platform === 'win32' ? ';' : ':';
       spawnEnv.PATH = `${bundledPaths.binDir}${delimiter}${process.env.PATH || ''}`;
     }
-    const preferredPlaywrightDir = getPreferredDevBrowserPlaywrightDir();
-    if (preferredPlaywrightDir) {
-      spawnEnv.PLAYWRIGHT_BROWSERS_PATH = preferredPlaywrightDir;
-    }
+    spawnEnv.PLAYWRIGHT_BROWSERS_PATH = getDevBrowserPlaywrightDir();
 
+    // Run from the skill folder so npx uses the skill's own Playwright version and Chromium revision.
+    // A Windows npx is a .cmd file, which Node only starts through a shell.
     const child = spawn(npxPath, ['playwright', 'install', 'chromium'], {
       cwd: devBrowserDir,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: spawnEnv,
       windowsHide: true,
+      shell: process.platform === 'win32',
     });
 
     child.stdout?.on('data', (data: Buffer) => {
@@ -295,6 +257,7 @@ async function ensureDevBrowserServer(
       console.warn('[TaskManager] Bundled Node.js not found. Falling back to system Node.');
     }
     spawnEnv.DEV_BROWSER_USE_SYSTEM_CHROME = preferSystemChrome ? 'true' : 'false';
+    spawnEnv.DEV_BROWSER_DATA_DIR = getDevBrowserDataDir();
     spawnEnv.DEV_BROWSER_PROFILE = getBrowserProfile();
 
     if (process.platform === 'win32') {
@@ -649,8 +612,18 @@ export class TaskManager {
     (async () => {
       try {
         // Ensure browser stack only when the task actually needs web automation.
+        // A browser that fails to start must not stop the task: the agent can still work
+        // with files and the shell, and reports a browser error if it tries to use it.
         if (needsBrowser) {
-          await ensureDevBrowserServer(callbacks.onProgress);
+          try {
+            await ensureDevBrowserServer(callbacks.onProgress);
+          } catch (browserError) {
+            console.warn('[TaskManager] Continuing without browser automation:', browserError);
+            callbacks.onProgress({
+              stage: 'setup',
+              message: 'Browser automation is unavailable; continuing without it.',
+            });
+          }
         } else {
           callbacks.onProgress({ stage: 'setup', message: 'Skipping browser startup (not needed for this task).' });
         }
