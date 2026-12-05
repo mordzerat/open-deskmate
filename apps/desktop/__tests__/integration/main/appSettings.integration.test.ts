@@ -156,7 +156,7 @@ describe('appSettings Integration', () => {
       // Assert
       expect(result).toEqual({
         provider: 'anthropic',
-        model: 'anthropic/claude-opus-4-5',
+        model: 'anthropic/claude-opus-5-5',
       });
     });
 
@@ -212,7 +212,7 @@ describe('appSettings Integration', () => {
         activeAgentId: 'main',
         selectedModel: {
           provider: 'anthropic',
-          model: 'anthropic/claude-opus-4-5',
+          model: 'anthropic/claude-opus-5-5',
         },
         ollamaConfig: null,
         mobileNodesEnabled: true,
@@ -268,7 +268,7 @@ describe('appSettings Integration', () => {
       expect(result.onboardingComplete).toBe(false);
       expect(result.selectedModel).toEqual({
         provider: 'anthropic',
-        model: 'anthropic/claude-opus-4-5',
+        model: 'anthropic/claude-opus-5-5',
       });
       expect(result.mobileNodesEnabled).toBe(true);
       expect(result.mobileNodesMaxLivePreviews).toBe(3);
@@ -307,7 +307,7 @@ describe('appSettings Integration', () => {
         activeAgentId: 'main',
         selectedModel: {
           provider: 'anthropic',
-          model: 'anthropic/claude-opus-4-5',
+          model: 'anthropic/claude-opus-5-5',
         },
         ollamaConfig: null,
         mobileNodesEnabled: true,
@@ -359,7 +359,7 @@ describe('appSettings Integration', () => {
       // Assert
       expect(result).toEqual({
         provider: 'anthropic',
-        model: 'anthropic/claude-opus-4-5',
+        model: 'anthropic/claude-opus-5-5',
       });
     });
 

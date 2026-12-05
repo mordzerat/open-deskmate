@@ -122,22 +122,24 @@ async function resolveOpenAIPricing(model: string): Promise<PricePair | null> {
 
 async function resolveAnthropicPricing(model: string): Promise<PricePair | null> {
   // Anthropic pricing page (docs) contains a pricing table with MTok prices.
-  const sourceUrl = 'https://docs.anthropic.com/en/docs/about-claude/pricing';
+  const sourceUrl = 'https://platform.claude.com/docs/en/about-claude/pricing';
   const html = await fetchText(sourceUrl);
   const text = stripHtml(html);
 
-  // Map our internal ids to the human labels typically used in tables.
-  const labelByModel: Record<string, string> = {
-    'claude-opus-4-5': 'Claude Opus 4.5',
-    'claude-sonnet-4-5': 'Claude Sonnet 4.5',
-    'claude-haiku-4-5': 'Claude Haiku 4.5',
-  };
+  // Map API ids (claude-opus-5-5, claude-sonnet-4-5-20250929, ...) to the human labels used in tables
+  // ("Claude Opus 5.5"). Derived from the id so new models need no code change.
+  const labelByModel: Record<string, string> = {};
+  const parsed = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/i.exec(model);
+  if (parsed) {
+    const family = parsed[1].charAt(0).toUpperCase() + parsed[1].slice(1).toLowerCase();
+    labelByModel[model] = `Claude ${family} ${parsed[2]}${parsed[3] ? `.${parsed[3]}` : ''}`;
+  }
   const label = labelByModel[model] ?? model;
 
   const idx = text.toLowerCase().indexOf(label.toLowerCase());
   if (idx === -1) return null;
   const window = text.slice(idx, Math.min(text.length, idx + 1200));
-  const dollars = Array.from(window.matchAll(/\$\\s*([0-9]+(?:\.[0-9]+)?)/g))
+  const dollars = Array.from(window.matchAll(/\$\s*([0-9]+(?:\.[0-9]+)?)/g))
     .map((m) => toNumberOrNull(m[1]))
     .filter((n): n is number => n != null);
   if (dollars.length < 2) return null;

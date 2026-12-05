@@ -198,7 +198,7 @@ let mockDebugMode = false;
 let mockOnboardingComplete = false;
 let mockSelectedModel: { provider: string; model: string } | null = {
   provider: 'anthropic',
-  model: 'anthropic/claude-sonnet-4-5',
+  model: 'anthropic/claude-sonnet-5-5',
 };
 let mockMobileNodesEnabled = true;
 let mockMobileNodesMaxLivePreviews = 3;
@@ -333,7 +333,7 @@ describe('IPC Handlers Integration', () => {
     mockStoredCredentials = [];
     mockDebugMode = false;
     mockOnboardingComplete = false;
-    mockSelectedModel = { provider: 'anthropic', model: 'anthropic/claude-sonnet-4-5' };
+    mockSelectedModel = { provider: 'anthropic', model: 'anthropic/claude-sonnet-5-5' };
     mockWorkspaceRoot = '/mock/workspace';
     mockActiveAgentId = 'main';
     mockPendingPermissions.clear();

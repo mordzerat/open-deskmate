@@ -17,10 +17,10 @@ export interface ProviderConfig {
 }
 
 export interface ModelConfig {
-  id: string; // e.g., "claude-sonnet-4-5"
-  displayName: string; // e.g., "Claude Sonnet 4.5"
+  id: string; // e.g., "claude-sonnet-5-5"
+  displayName: string; // e.g., "Claude Sonnet 5.5"
   provider: ProviderType;
-  fullId: string; // e.g., "anthropic/claude-sonnet-4-5"
+  fullId: string; // e.g., "anthropic/claude-sonnet-5-5"
   contextWindow?: number;
   maxOutputTokens?: number;
   supportsVision?: boolean;
@@ -29,7 +29,7 @@ export interface ModelConfig {
 
 export interface SelectedModel {
   provider: ProviderType;
-  model: string; // Full ID: "anthropic/claude-sonnet-4-5"
+  model: string; // Full ID: "anthropic/claude-sonnet-5-5"
   baseUrl?: string;  // For Ollama: the server URL
 }
 
@@ -76,29 +76,43 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
     name: 'Anthropic',
     requiresApiKey: true,
     apiKeyEnvVar: 'ANTHROPIC_API_KEY',
+    // Built-in fallback list. The live list is fetched from the Anthropic Models API
+    // (see main/services/model-discovery.ts) and merged on top of these entries.
     models: [
       {
-        id: 'claude-haiku-4-5',
-        displayName: 'Claude Haiku 4.5',
+        id: 'claude-opus-5-5',
+        displayName: 'Claude Opus 5.5',
         provider: 'anthropic',
-        fullId: 'anthropic/claude-haiku-4-5',
-        contextWindow: 200000,
+        fullId: 'anthropic/claude-opus-5-5',
+        contextWindow: 1000000,
+        maxOutputTokens: 128000,
         supportsVision: true,
       },
       {
-        id: 'claude-sonnet-4-5',
-        displayName: 'Claude Sonnet 4.5',
+        id: 'claude-sonnet-5-5',
+        displayName: 'Claude Sonnet 5.5',
         provider: 'anthropic',
-        fullId: 'anthropic/claude-sonnet-4-5',
-        contextWindow: 200000,
+        fullId: 'anthropic/claude-sonnet-5-5',
+        contextWindow: 1000000,
+        maxOutputTokens: 128000,
         supportsVision: true,
       },
       {
-        id: 'claude-opus-4-5',
-        displayName: 'Claude Opus 4.5',
+        id: 'claude-haiku-5-5',
+        displayName: 'Claude Haiku 5.5',
         provider: 'anthropic',
-        fullId: 'anthropic/claude-opus-4-5',
-        contextWindow: 200000,
+        fullId: 'anthropic/claude-haiku-5-5',
+        contextWindow: 1000000,
+        maxOutputTokens: 128000,
+        supportsVision: true,
+      },
+      {
+        id: 'claude-fable-5-2',
+        displayName: 'Claude Fable 5.2',
+        provider: 'anthropic',
+        fullId: 'anthropic/claude-fable-5-2',
+        contextWindow: 1000000,
+        maxOutputTokens: 128000,
         supportsVision: true,
       },
     ],
@@ -176,5 +190,5 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
 
 export const DEFAULT_MODEL: SelectedModel = {
   provider: 'anthropic',
-  model: 'anthropic/claude-opus-4-5',
+  model: 'anthropic/claude-opus-5-5',
 };

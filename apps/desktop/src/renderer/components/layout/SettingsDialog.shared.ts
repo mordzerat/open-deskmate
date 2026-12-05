@@ -338,7 +338,7 @@ export const CONNECTOR_METADATA_TEMPLATE_BY_ID: Record<string, ConnectorMetadata
 
 export const AGENT_FALLBACK_MODEL: SelectedModel = {
   provider: 'anthropic',
-  model: 'anthropic/claude-opus-4-5',
+  model: 'anthropic/claude-opus-5-5',
 };
 
 export const PROVIDER_NAME_BY_ID: Record<string, string> = {

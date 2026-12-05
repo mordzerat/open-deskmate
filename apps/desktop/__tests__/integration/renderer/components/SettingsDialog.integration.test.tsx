@@ -116,7 +116,7 @@ describe('SettingsDialog Integration', () => {
     mockGetAllApiKeys.mockResolvedValue({});
     mockGetDebugMode.mockResolvedValue(false);
     mockGetVersion.mockResolvedValue('1.0.0');
-    mockGetSelectedModel.mockResolvedValue({ provider: 'anthropic', model: 'anthropic/claude-opus-4-5' });
+    mockGetSelectedModel.mockResolvedValue({ provider: 'anthropic', model: 'anthropic/claude-opus-5-5' });
     mockSetDebugMode.mockResolvedValue(undefined);
     mockSetSelectedModel.mockResolvedValue(undefined);
     mockValidateApiKeyForProvider.mockResolvedValue({ valid: true });
@@ -730,13 +730,13 @@ describe('SettingsDialog Integration', () => {
       await waitFor(() => {
         expect(screen.getByTestId('settings-model-select')).toBeInTheDocument();
       });
-      fireEvent.change(screen.getByTestId('settings-model-select'), { target: { value: 'anthropic/claude-sonnet-4-5' } });
+      fireEvent.change(screen.getByTestId('settings-model-select'), { target: { value: 'anthropic/claude-sonnet-5-5' } });
 
       // Assert
       await waitFor(() => {
         expect(mockSetSelectedModel).toHaveBeenCalledWith({
           provider: 'anthropic',
-          model: 'anthropic/claude-sonnet-4-5',
+          model: 'anthropic/claude-sonnet-5-5',
         });
       });
     });
@@ -753,7 +753,7 @@ describe('SettingsDialog Integration', () => {
       await waitFor(() => {
         expect(screen.getByTestId('settings-model-select')).toBeInTheDocument();
       });
-      fireEvent.change(screen.getByTestId('settings-model-select'), { target: { value: 'anthropic/claude-sonnet-4-5' } });
+      fireEvent.change(screen.getByTestId('settings-model-select'), { target: { value: 'anthropic/claude-sonnet-5-5' } });
 
       // Assert
       await waitFor(() => {

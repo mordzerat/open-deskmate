@@ -51,7 +51,7 @@ const appSettingsStore = new Store<AppSettingsSchema>({
     activeAgentId: 'main',
     selectedModel: {
       provider: 'anthropic',
-      model: 'anthropic/claude-opus-4-5',
+      model: 'anthropic/claude-opus-5-5',
     },
     ollamaConfig: null,
     mobileNodesEnabled: true,
@@ -172,7 +172,7 @@ export function getSelectedModel(): SelectedModel | null {
   if (value && typeof value === 'object') return value;
   return {
     provider: 'anthropic',
-    model: 'anthropic/claude-opus-4-5',
+    model: 'anthropic/claude-opus-5-5',
   };
 }
 
