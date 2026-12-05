@@ -16,7 +16,8 @@
     "build:desktop": "pnpm -F @accomplish/desktop build:win",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "clean": "pnpm -r clean && rimraf node_modules"
+    "clean": "pnpm -r clean && rimraf node_modules",
+    "repo-map": "node scripts/repo-map.cjs"
   },
   "engines": {
     "node": ">=22.12.0",
