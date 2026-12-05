@@ -123,6 +123,10 @@ test('should submit a task and navigate to execution', async ({ window }) => {
 
 ## Running Tests
 
+Run these from `apps/desktop` (from the repo root, prefix them with `pnpm -F @accomplish/desktop`, e.g.
+`pnpm -F @accomplish/desktop test:e2e`). The tests launch the built app from `dist-electron/`, so build it first.
+Each launch gets its own temporary `--user-data-dir`, so tests never touch your `.dev-data` or installed app data.
+
 ```bash
 # Run all E2E tests
 pnpm test:e2e

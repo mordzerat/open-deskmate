@@ -7,7 +7,7 @@ An open-source local-first AI agent platform for Windows forked from the Openwor
 ## Features
 
 - **Runs locally** - Your files stay on your machine
-- **Bring your own AI** - Use OpenAI, Anthropic, Google, xAI, or Ollama (free/local)
+- **Bring your own AI** - Use OpenAI, Anthropic, Google, xAI, Ollama, or any OpenAI-compatible local server (Strata, LM Studio, llama.cpp)
 - **Open source** - MIT licensed, fully transparent
 - **Takes action** - File management, document creation, custom automations
 
@@ -18,9 +18,11 @@ An open-source local-first AI agent platform for Windows forked from the Openwor
 ### Option 1: Download Pre-built Release
 
 1. Go to [Releases](../../releases)
-2. Download `OpenDeskmate-x.x.x-win-x64.exe` (installer) or `OpenDeskmate-x.x.x-win-x64-portable.exe` (portable)
+2. Download `OpenDeskmate-x.x.x-win-x64-installer.exe` (installer) or `OpenDeskmate-x.x.x-win-x64-portable.exe` (portable)
 3. Run the installer or portable executable
-4. Enter your API key (OpenAI, Anthropic, Google, or xAI) on first launch
+4. Enter your API key (OpenAI, Anthropic, Google, or xAI) on first launch, or set up a local server
+
+Settings, tasks and history are kept in a `data` folder next to the app (or under `%APPDATA%` when the install folder is not writable). API keys are stored only in the Windows Credential Manager.
 
 ### Option 2: Build from Source
 
@@ -37,18 +39,18 @@ An open-source local-first AI agent platform for Windows forked from the Openwor
 
 ```powershell
 # Clone the repository
-git clone https://github.com/YourUsername/open-deskmate.git
+git clone https://github.com/CarlHakim/open-deskmate.git
 cd open-deskmate
 
 # Install dependencies
 pnpm install
 
-# Build the Windows executable
+# Build the Windows installer + portable executables
 pnpm -F @accomplish/desktop build:win
 ```
 
 The built files will be in `apps/desktop/release/`:
-- `OpenDeskmate-x.x.x-win-x64.exe` - NSIS installer
+- `OpenDeskmate-x.x.x-win-x64-installer.exe` - NSIS installer
 - `OpenDeskmate-x.x.x-win-x64-portable.exe` - Portable executable
 
 #### Alternative Build Commands
@@ -73,7 +75,7 @@ pnpm install
 # Run in development mode
 pnpm dev
 
-# Run with clean start (clears stored data)
+# Run with clean start (wipes .dev-data; API keys in the keychain are kept)
 pnpm dev:clean
 ```
 
@@ -84,7 +86,7 @@ pnpm dev:clean
 | `pnpm dev` | Run app in development mode |
 | `pnpm dev:clean` | Dev mode with clean start |
 | `pnpm build` | Build all workspaces |
-| `pnpm -F @accomplish/desktop build:win` | Build Windows installer |
+| `pnpm -F @accomplish/desktop build:win` | Build Windows installer + portable |
 | `pnpm -F @accomplish/desktop build:unpack` | Build unpacked (for testing) |
 | `pnpm lint` | TypeScript checks |
 | `pnpm -F @accomplish/desktop test:e2e` | Run E2E tests |
@@ -101,9 +103,9 @@ Install **C++ Spectre-mitigated libs (v142)** in Visual Studio Installer, then:
 pnpm -F @accomplish/desktop exec electron-rebuild
 ```
 
-### keytar fails to load
+### keytar fails to load ("OS keychain unavailable" when saving a key)
 
-Run electron-rebuild after installing Build Tools:
+API keys are stored only in the OS keychain, so saving fails until keytar loads. Run electron-rebuild after installing Build Tools:
 
 ```powershell
 pnpm -F @accomplish/desktop exec electron-rebuild

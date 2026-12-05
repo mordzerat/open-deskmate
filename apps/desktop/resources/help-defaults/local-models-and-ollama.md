@@ -1,6 +1,6 @@
 # Local Models And Ollama
 
-Open Deskmate can run local models through Ollama.
+Open Deskmate can run local models through Ollama (the **Local** tab) or through any OpenAI-compatible local server such as Strata, LM Studio or llama.cpp (a custom provider on the **Cloud** tab; see [Settings: Model & API settings](./settings/model-api-settings.md)).
 
 ## When To Use It
 
@@ -26,14 +26,17 @@ Local models vary a lot. Smaller models may be useful for simple chat, but may s
 Local model capability controls how much of the desktop/tool stack is exposed to the model.
 
 - **Chat only**
-  - Best for simple conversation.
-  - Uses the smallest tool/system overhead.
-- **Basic tools**
-  - Enables limited safe helpers such as internet or file context when available.
-- **Workspace tools**
-  - Allows more project-aware work for larger local models.
-- **Full desktop/tool/MCP stack**
-  - For larger models that can follow complex tool instructions and handle bigger prompts.
+  - No tools. Best for small models and plain question-answer chat.
+- **Internet lookup**
+  - Adds web fetch/search for current information, without workspace or desktop tools.
+- **Workspace read**
+  - Lets the model read, list and search files, plus internet lookup.
+- **Workspace edit**
+  - Adds file creation and editing; shell, desktop automation and MCP servers stay off.
+- **Desktop tools**
+  - Loads the full desktop prompt, built-in tools and built-in desktop MCP servers.
+- **Full MCP stack**
+  - The same full desktop/tool/MCP stack as cloud models, including custom MCP servers. Only for larger models with enough context and strong tool calling.
 
 Keep lower levels for small models. Increase the level only when the model can reliably follow tool instructions.
 

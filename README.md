@@ -174,8 +174,8 @@ Strata (`http://127.0.0.1:47831/v1`), LM Studio (`http://127.0.0.1:1234/v1`) and
    loading a different model in the server.
 
 Strata does not need an API key by default. If yours does, tick "Requires API key" and save the key under
-API keys for the `strata` provider: keys are stored in the OS keychain and never written to config files
-in the repository.
+API keys for the `strata` provider. Keys are stored only in the OS keychain; the generated OpenCode config
+refers to them through an environment-variable placeholder and never contains the key itself.
 
 ### Thinking level
 
@@ -229,7 +229,19 @@ that model until you choose one again.
 1. Go to [Releases](../../releases)
 2. Download `OpenDeskmate-x.x.x-win-x64-installer.exe` (installer) or `OpenDeskmate-x.x.x-win-x64-portable.exe` (portable)
 3. Run the installer or portable executable
-4. Enter your API key (OpenAI, Anthropic, Google, or xAI) on first launch
+4. Enter your API key (OpenAI, Anthropic, Google, or xAI) on first launch, or set up a local server
+   (see [Local Servers](#local-servers-strata-lm-studio-llamacpp))
+
+### Where your data is stored
+
+- **Installed per user (the default) or run as a portable app:** settings, tasks, history, plugins and logs
+  are kept in a `data` folder next to the app, so the whole install is self-contained. Updates keep it;
+  uninstalling asks whether to keep or remove it.
+- **Installed somewhere the app cannot write to** (for example `C:\Program Files`): data falls back to
+  the app's folder under `%APPDATA%`.
+- **API keys and tokens** are never stored in either place. They live only in the Windows Credential
+  Manager (the OS keychain). If the keychain is unavailable, saving a key fails with a clear message instead
+  of writing it to disk.
 
 ### Option 2: Build from Source
 
@@ -282,9 +294,12 @@ pnpm install
 # Run in development mode
 pnpm dev
 
-# Run with clean start (clears stored data)
+# Run with clean start (wipes .dev-data; API keys in the keychain are kept)
 pnpm dev:clean
 ```
+
+In development the app keeps its data in a git-ignored `.dev-data` folder at the repo root, so every clone
+starts empty and nothing local can be committed by accident.
 
 ### Available Commands
 
@@ -293,10 +308,15 @@ pnpm dev:clean
 | `pnpm dev` | Run app in development mode |
 | `pnpm dev:clean` | Dev mode with clean start |
 | `pnpm build` | Build all workspaces |
+| `pnpm typecheck` | Type validation |
 | `pnpm -F @accomplish/desktop build:win` | Build Windows installer + portable |
 | `pnpm -F @accomplish/desktop build:unpack` | Build unpacked (for testing) |
 | `pnpm lint` | TypeScript checks |
+| `pnpm -F @accomplish/desktop test` | Run unit + integration tests |
 | `pnpm -F @accomplish/desktop test:e2e` | Run E2E tests |
+| `pnpm repo-map` | Regenerate `REPO_MAP.md` |
+
+See [AGENTS.md](AGENTS.md) for architecture and conventions and [REPO_MAP.md](REPO_MAP.md) for a map of the repo.
 
 ---
 
@@ -374,9 +394,10 @@ Install **C++ Spectre-mitigated libs (v142)** in Visual Studio Installer, then:
 pnpm -F @accomplish/desktop exec electron-rebuild
 ```
 
-### keytar fails to load
+### keytar fails to load ("OS keychain unavailable" when saving a key)
 
-Run electron-rebuild after installing Build Tools:
+API keys are stored only in the OS keychain through `keytar`. If its native module fails to load, saving a key
+fails rather than falling back to a file. Run electron-rebuild after installing Build Tools:
 
 ```powershell
 pnpm -F @accomplish/desktop exec electron-rebuild

@@ -1,5 +1,7 @@
 # Open-deskmate / CarlHakim/desktop — Windows Context
 
+> Historical context from the original Windows port. For current architecture and conventions see [AGENTS.md](AGENTS.md); for a map of the repo see [REPO_MAP.md](REPO_MAP.md).
+
 ## Project Purpose
 The goal of this work is to make the Open Deskmate desktop application build, package, and run reliably on Windows 10/11 (x64). The app must support workspace-based file access, OpenCode agent execution, browser automation via dev-browser, permission prompts, and a usable UI in both dev and packaged `.exe` builds.
 
@@ -14,7 +16,7 @@ The goal of this work is to make the Open Deskmate desktop application build, pa
   - dev-browser
   - file-permission MCP
 - Packaged artifacts:
-  - `apps/desktop/release/win-unpacked/Open Deskmate.exe`
+  - `apps/desktop/release/win-unpacked/OpenDeskmate.exe`
 - Bundled Node is required for packaged runtime
 
 ## Key Technical Decisions & Fixes
@@ -36,8 +38,8 @@ The goal of this work is to make the Open Deskmate desktop application build, pa
   - Install dev-browser and permission skill dependencies
 
 ### Workspace Handling
-- There is currently no workspace picker in the UI.
-- Workspace must be specified in the prompt (e.g. “Work in C:\path\to\folder”).
+- Originally there was no workspace picker and the workspace had to be named in the prompt.
+- Build Mode now has a workspace folder picker, and Settings has workspace defaults.
 - File access is restricted to the declared workspace.
 
 ## Constraints & Invariants
@@ -46,17 +48,16 @@ The goal of this work is to make the Open Deskmate desktop application build, pa
 - Workspace sandboxing must be preserved.
 - Stable LLM models are required; preview models may hang silently.
 
-## Current State
+## State at the End of the Port
 - `pnpm dev` works on Windows.
-- Packaged `Open Deskmate.exe` launches and accepts prompts.
+- Packaged `OpenDeskmate.exe` launches and accepts prompts.
 - Tasks are created, saved, and visible in the sidebar.
 - Execution page opens automatically.
 - File operations (list/create/edit) work.
 - Browser automation was failing due to missing server startup; Windows fixes were added and are under verification.
 
-## Open Questions / Next Steps
+## Open Questions at the End of the Port
 - Validate dev-browser behavior in a clean Windows environment.
 - Confirm bundled Node and skill installs are reliable without dev tooling.
-- Decide whether to implement a proper workspace picker UI.
 - Improve surfaced error messages for PTY failures.
 - Finalize installer/portable `.exe` output and document build artifacts.

@@ -117,11 +117,10 @@ This document describes the modifications made to convert Open-Deskmate from a M
 **Location:** `apps/desktop/src/main/store/secureStorage.ts`
 
 - Added `keytar` integration for native OS keychain:
-  - Windows: Windows Credential Vault
+  - Windows: Windows Credential Manager
   - macOS: Keychain (existing)
   - Linux: Secret Service
-- Falls back to AES-256-GCM encrypted electron-store if keytar unavailable
-- Auto-migration from encrypted store to keychain when keytar becomes available
+- The port originally fell back to an AES-256-GCM encrypted electron-store file when keytar was unavailable. That fallback has since been removed: secrets are stored only in the OS keychain, saving fails with `KeychainUnavailableError` when it is unavailable, and values left in old `secure-storage*.json` files are moved into the keychain on first use.
 - All storage methods converted to async (`storeApiKey`, `getApiKey`, etc.)
 - Uses service name `ai.accomplish.desktop` for keychain entries
 
@@ -136,8 +135,6 @@ This document describes the modifications made to convert Open-Deskmate from a M
 | `apps/desktop/scripts/opencode-smoke.cjs` | Smoke test script for OpenCode CLI |
 | `kill-processes.ps1` | PowerShell script to kill Open Deskmate processes during development |
 | `CONTEXT.md` | Project context documentation |
-| `TESTING.md` | Testing documentation |
-| `docs/plans/2026-01-15-task-launcher-design.md` | Task launcher design document |
 
 ---
 
@@ -222,16 +219,16 @@ All secure storage operations are now async to support keytar's Promise-based AP
 
 ```bash
 # Development
-pnpm dev                    # Run in dev mode
+pnpm dev                    # Run in dev mode (from the repo root)
 
-# Windows Builds
-pnpm build:win              # NSIS installer
-pnpm build:win:portable     # Portable executable
-pnpm build:unpack           # Unpacked (for testing)
+# Windows Builds (desktop package scripts)
+pnpm -F @accomplish/desktop build:win            # NSIS installer + portable executable
+pnpm -F @accomplish/desktop build:win:portable   # Portable executable only
+pnpm -F @accomplish/desktop build:unpack         # Unpacked (for testing)
 
 # Testing
-pnpm test:e2e               # Run E2E tests
-pnpm opencode:smoke         # Smoke test OpenCode CLI
+pnpm -F @accomplish/desktop test:e2e             # Run E2E tests
+pnpm -F @accomplish/desktop opencode:smoke       # Smoke test OpenCode CLI
 ```
 
 ---
