@@ -308,7 +308,9 @@ import {
 archiveBuildTaskSession,
 createBuildTaskSession,
 deleteBuildTaskSession,
+deleteBuildTaskSessionsForTask,
 getBuildTaskSession,
+getBuildTaskSessionTaskIds,
 listBuildTaskSessions,
 renameBuildTaskSession,
 setPinnedBuildTaskSession,
@@ -2070,6 +2072,11 @@ export function registerIPCHandlers(): void {
 
   handle('task:delete', async (_event: IpcMainInvokeEvent, taskId: string) => {
     await deleteTaskAndStop(taskId);
+    // A Build mode task also has a Build history session; remove it too.
+    const removedSessions = deleteBuildTaskSessionsForTask(taskId);
+    if (removedSessions.length > 0) {
+      console.log(`[Task] Deleted task ${taskId} and Build session(s): ${removedSessions.join(', ')}`);
+    }
   });
 
   // Task: Clear all history
@@ -6359,16 +6366,15 @@ export function registerIPCHandlers(): void {
   handle('build-mode:history:delete', async (_event: IpcMainInvokeEvent, payload: BuildTaskSessionDeleteInput) => {
     const sessionId = sanitizeString(payload?.sessionId, 'sessionId', 128);
     // Each Build run is also a task in the main task list; delete those too.
-    const taskIds = new Set(
-      (getBuildTaskSession(sessionId)?.runs ?? [])
-        .map((run) => run.taskId)
-        .filter((taskId): taskId is string => typeof taskId === 'string' && taskId.length > 0)
-    );
+    const taskIds = getBuildTaskSessionTaskIds(sessionId);
     const result = deleteBuildTaskSession({ sessionId });
     if (result.ok) {
       for (const taskId of taskIds) {
         await deleteTaskAndStop(taskId);
       }
+      console.log(
+        `[Build history] Deleted session ${sessionId} and ${taskIds.length} task(s)${taskIds.length ? `: ${taskIds.join(', ')}` : ''}`
+      );
     }
     return result;
   });

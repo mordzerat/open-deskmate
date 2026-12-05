@@ -413,3 +413,29 @@ export function deleteBuildTaskSession(input: BuildTaskSessionDeleteInput): { ok
   });
   return { ok: true };
 }
+
+/**
+ * Delete every Build session with a run for `taskId` (used when the task is deleted from the
+ * sidebar). A Build session continues the same task across prompts, so the session goes with it.
+ * Returns the deleted session ids.
+ */
+export function deleteBuildTaskSessionsForTask(taskId: string): string[] {
+  const id = normalizeText(taskId);
+  if (!id) return [];
+  const matches = Object.values(getSessionMap()).filter((session) =>
+    (session.runs ?? []).some((run) => run.taskId === id)
+  );
+  for (const session of matches) {
+    deleteBuildTaskSession({ sessionId: session.id });
+  }
+  return matches.map((session) => session.id);
+}
+
+/** Task ids of a Build session's runs, without duplicates. */
+export function getBuildTaskSessionTaskIds(sessionId: string): string[] {
+  const session = getBuildTaskSession(sessionId);
+  const ids = (session?.runs ?? [])
+    .map((run) => run.taskId)
+    .filter((taskId): taskId is string => typeof taskId === 'string' && taskId.length > 0);
+  return Array.from(new Set(ids));
+}

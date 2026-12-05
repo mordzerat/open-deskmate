@@ -6756,6 +6756,11 @@ export default function BuildPage() {
     return () => clearTimeout(timeout);
   }, [activeAgentId, historyQuery, refreshHistorySessions]);
 
+  // Reload the list on open: tasks deleted from the sidebar also remove their Build sessions.
+  useEffect(() => {
+    if (historyDropdownOpen) void refreshHistorySessions();
+  }, [historyDropdownOpen, refreshHistorySessions]);
+
   useEffect(() => {
     if (!historyDropdownOpen) return;
     const onPointerDown = (event: MouseEvent) => {

@@ -151,7 +151,7 @@ class DevProcessManager {
 
     const startEntries = this.resolveStartEntries(session, mode, request.commandOverride, request.startEntries);
     if (startEntries.length === 0) {
-      throw new Error('No runnable start command found. Add dev/start scripts in package.json or provide command override.');
+      throw new Error('Nothing to preview yet: this folder has no app with a dev or start script. Ask the agent to create one, or set a start command in the preset.');
     }
     const primaryEntry = startEntries.find((entry) => entry.role === 'preview') || startEntries[0];
 
