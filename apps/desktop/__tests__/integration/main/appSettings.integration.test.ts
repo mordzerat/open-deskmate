@@ -220,6 +220,9 @@ describe('appSettings Integration', () => {
         mobileNodesDisplayName: '',
         webhookBindMode: 'localhost',
         agentSpeedMode: 'fast',
+        userSkillAssistantModel: null,
+        buildDiffEnforcementMode: 'preview-only',
+        modelThinkingLevels: {},
       });
     });
 
@@ -394,6 +397,26 @@ describe('appSettings Integration', () => {
       expect(module2.getDebugMode()).toBe(true);
       expect(module2.getOnboardingComplete()).toBe(true);
       expect(module2.getSelectedModel()).toEqual({ provider: 'google', model: 'gemini-ultra' });
+    });
+  });
+
+  describe('modelThinkingLevels', () => {
+    it('should default to an empty map and store non-default levels per model', async () => {
+      const { getModelThinkingLevel, getModelThinkingLevels, setModelThinkingLevel, clearAppSettings } = await import('@main/store/appSettings');
+      clearAppSettings();
+
+      expect(getModelThinkingLevels()).toEqual({});
+      expect(getModelThinkingLevel('anthropic/claude-opus-5-5')).toBe('default');
+
+      setModelThinkingLevel('anthropic/claude-opus-5-5', 'high');
+      setModelThinkingLevel('strata/iq3_s', 'off');
+      expect(getModelThinkingLevels()).toEqual({
+        'anthropic/claude-opus-5-5': 'high',
+        'strata/iq3_s': 'off',
+      });
+
+      setModelThinkingLevel('anthropic/claude-opus-5-5', 'default');
+      expect(getModelThinkingLevels()).toEqual({ 'strata/iq3_s': 'off' });
     });
   });
 });
