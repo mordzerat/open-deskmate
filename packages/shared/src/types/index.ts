@@ -32,3 +32,4 @@ export * from './usage';
 export * from './voicewake';
 export * from './user-skills';
 export * from './interactive-answer';
+export * from './thinking';

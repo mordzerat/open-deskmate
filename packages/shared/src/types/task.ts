@@ -51,6 +51,8 @@ export interface TaskConfig {
   hiddenFromHistory?: boolean;
   /** Parent task id when this task is a spawned helper/subagent. */
   parentTaskId?: string;
+  /** Internal: set when this run is the retry after the provider rejected thinking parameters. */
+  thinkingFallbackAttempted?: boolean;
 }
 
 export interface Task {

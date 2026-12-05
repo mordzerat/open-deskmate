@@ -192,3 +192,40 @@ export const DEFAULT_MODEL: SelectedModel = {
   provider: 'anthropic',
   model: 'anthropic/claude-opus-5-5',
 };
+
+/**
+ * Presets for local OpenAI-compatible servers. They pre-fill the custom provider form;
+ * every field stays editable and nothing here is user-specific.
+ */
+export interface LocalServerPreset {
+  /** Provider id used when the preset is saved. */
+  id: string;
+  name: string;
+  baseUrl: string;
+  requiresApiKey: boolean;
+  description: string;
+}
+
+export const LOCAL_SERVER_PRESETS: LocalServerPreset[] = [
+  {
+    id: 'strata',
+    name: 'Strata (local)',
+    baseUrl: 'http://127.0.0.1:47831/v1',
+    requiresApiKey: false,
+    description: 'Strata local model server (OpenAI-compatible and Anthropic Messages API).',
+  },
+  {
+    id: 'lmstudio',
+    name: 'LM Studio (local)',
+    baseUrl: 'http://127.0.0.1:1234/v1',
+    requiresApiKey: false,
+    description: 'LM Studio local server.',
+  },
+  {
+    id: 'llamacpp',
+    name: 'llama.cpp server (local)',
+    baseUrl: 'http://127.0.0.1:8080/v1',
+    requiresApiKey: false,
+    description: 'llama.cpp llama-server.',
+  },
+];
