@@ -9,6 +9,7 @@ import {
   getBundledOpenCodeVersion,
 } from './cli-path';
 import { buildOpenCodeXdgEnv } from './xdg-env';
+import { buildCustomProviderKeyEnv } from './provider-key-env';
 import { getAllApiKeys, getApiKey } from '../store/secureStorage';
 import { getDebugMode } from '../store/appSettings';
 import { generateOpenCodeConfig, ACCOMPLISH_AGENT_NAME } from './config-generator';
@@ -917,6 +918,8 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
       env.XAI_API_KEY = apiKeys.xai;
       console.log('[OpenCode CLI] Using xAI API key from settings');
     }
+    // Custom provider keys: the generated config references these as {env:NAME} instead of embedding them.
+    Object.assign(env, await buildCustomProviderKeyEnv());
 
     // Set Ollama host if configured
     const selectedModel = resolveSelectedModelForTask(config?.taskId, config?.agentId);

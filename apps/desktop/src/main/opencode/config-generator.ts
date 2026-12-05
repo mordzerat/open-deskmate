@@ -8,6 +8,7 @@ import { CANVAS_API_PORT } from '../canvas-api';
 import { TOOL_DISCOVERY_API_PORT } from '../tool-discovery-api';
 import { getDebugMode, getOllamaConfig } from '../store/appSettings';
 import { listCustomModelProviders } from '../store/modelProviders';
+import { customProviderApiKeyEnvName } from './provider-key-env';
 import { getPermissionPolicySettings } from '../permissions/policy-store';
 import { getApiKey } from '../store/secureStorage';
 import { mergeDiscoveredModels } from '../services/model-discovery';
@@ -1469,13 +1470,15 @@ export async function generateOpenCodeConfig(options?: {
     if (Object.keys(models).length === 0) {
       continue;
     }
+    // The key itself is never written to the config file (it may live in the portable install folder);
+    // OpenCode substitutes `{env:NAME}` from the environment the adapter passes to the CLI.
     const providerApiKey = await getApiKey(provider.id);
     providerEntries[provider.id] = {
       npm: '@ai-sdk/openai-compatible',
       name: provider.name || provider.id,
       options: {
         baseURL: normalizedBaseUrl,
-        ...(providerApiKey ? { apiKey: providerApiKey } : {}),
+        ...(providerApiKey ? { apiKey: `{env:${customProviderApiKeyEnvName(provider.id)}}` } : {}),
       },
       models,
     };
