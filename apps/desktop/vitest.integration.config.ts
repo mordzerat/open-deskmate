@@ -22,6 +22,8 @@ export default defineConfig({
     include: ['__tests__/**/*.integration.test.{ts,tsx}'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/dist-electron/**', '**/release/**'],
     setupFiles: ['__tests__/setup.ts'],
+    // Throwaway HOME/APPDATA/XDG folders so stores never write to the real user profile
+    globalSetup: ['__tests__/global-setup.ts'],
     environment: 'node',
     environmentMatchGlobs: [
       ['__tests__/**/*.renderer.*.test.{ts,tsx}', 'jsdom'],

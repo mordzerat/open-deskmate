@@ -18,6 +18,8 @@ export default defineConfig({
     include: ['__tests__/**/*.test.ts', '__tests__/**/*.test.tsx'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/dist-electron/**', '**/release/**'],
     setupFiles: ['__tests__/setup.ts'],
+    // Throwaway HOME/APPDATA/XDG folders so stores never write to the real user profile
+    globalSetup: ['__tests__/global-setup.ts'],
     // Use different environments based on test type
     // Unit tests for main process use Node environment
     // Unit tests for renderer use jsdom
