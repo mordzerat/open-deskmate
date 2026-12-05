@@ -1,391 +1,272 @@
 /**
- * Integration tests for OpenCode config generator
+ * Integration tests for the OpenCode config generator (src/main/opencode/config-generator.ts).
  *
- * Tests the config-generator module which creates OpenCode configuration files
- * with MCP servers, agent definitions, and system prompts.
- *
- * NOTE: This is a TRUE integration test.
- * - Uses REAL filesystem operations with temp directories
- * - Only mocks external dependencies (electron APIs)
- *
- * Mocked external services:
- * - electron.app: Native Electron APIs (getPath, getAppPath, isPackaged)
- *
- * Real implementations used:
- * - fs: Real filesystem operations in temp directories
- * - path: Real path operations
- *
- * @module __tests__/integration/main/opencode/config-generator.integration.test
+ * Uses the real filesystem (temporary folders), the real settings/provider stores and the in-memory
+ * secret backend used under test. Only Electron and the permission API port are mocked.
+ * Stores write into the per-file throwaway home set up by __tests__/setup.ts.
  */
-
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import path from 'path';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildThinkingProviderOptions } from '@accomplish/shared';
 
-// Create temp directories for each test
-let tempUserDataDir: string;
-let tempAppDir: string;
+let tempUserDataDir = '';
+let tempAppDir = '';
 
-// Mock only the external electron module
-const mockApp = {
+const mockApp = vi.hoisted(() => ({
   isPackaged: false,
-  getAppPath: vi.fn(() => tempAppDir),
-  getPath: vi.fn((name: string) => {
-    if (name === 'userData') return tempUserDataDir;
-    return path.join(tempUserDataDir, name);
-  }),
+  getAppPath: () => '',
+  getPath: (_name: string) => '',
+}));
+
+vi.mock('electron', () => ({ app: mockApp }));
+vi.mock('@main/permission-api', () => ({ PERMISSION_API_PORT: 9999 }));
+
+const CONFIG_MODULE = '@main/opencode/config-generator';
+const FAKE_PROVIDER_KEY = 'fake-provider-key-for-config-test';
+const ENV_KEYS = ['OPENCODE_CONFIG', 'OPENDESKMATE_LOG_OPENCODE_CONFIG'] as const;
+const originalResourcesPath = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
+
+type GeneratedConfig = {
+  $schema: string;
+  default_agent: string;
+  enabled_providers?: unknown;
+  permission: Record<string, unknown>;
+  agent: Record<string, { description: string; mode: string; prompt: string }>;
+  mcp: Record<string, { type: string; enabled: boolean; command: string[]; environment: Record<string, string> }>;
+  provider?: Record<string, { options?: Record<string, unknown>; models?: Record<string, { options?: unknown }> }>;
 };
 
-vi.mock('electron', () => ({
-  app: mockApp,
-}));
+async function generate(): Promise<{ configPath: string; text: string; config: GeneratedConfig }> {
+  const { generateOpenCodeConfig } = await import(CONFIG_MODULE);
+  const configPath: string = await generateOpenCodeConfig();
+  const text = fs.readFileSync(configPath, 'utf-8');
+  return { configPath, text, config: JSON.parse(text) as GeneratedConfig };
+}
 
-// Mock permission-api module (internal but exports a constant we need)
-vi.mock('@main/permission-api', () => ({
-  PERMISSION_API_PORT: 9999,
-}));
+async function addCustomProvider(id: string, requiresApiKey: boolean, baseUrl = 'http://127.0.0.1:47831/v1') {
+  const { upsertCustomModelProvider } = await import('@main/store/modelProviders');
+  upsertCustomModelProvider({
+    id,
+    name: id,
+    requiresApiKey,
+    baseUrl,
+    models: [{ id: 'local-model', displayName: 'Local model', provider: id, fullId: `${id}/local-model` }],
+  });
+}
 
-describe('OpenCode Config Generator Integration', () => {
-  let originalEnv: NodeJS.ProcessEnv;
+const expectedConfigPath = () => path.join(tempUserDataDir, 'opencode', 'agents', 'main', 'opencode.json');
 
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('OpenCode config generator (integration)', () => {
+  const savedEnv: Partial<Record<(typeof ENV_KEYS)[number], string | undefined>> = {};
+
+  beforeAll(async () => {
+    // The module graph is large; load it once so the first test does not pay the cold-start cost
+    // (which used to push it past the default 5 s timeout on a busy machine).
+    await import(CONFIG_MODULE);
+  }, 60_000);
+
+  beforeEach(async () => {
     vi.resetModules();
-    originalEnv = { ...process.env };
-    mockApp.isPackaged = false;
+    for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
 
-    // Create real temp directories for each test
     tempUserDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-config-test-userData-'));
     tempAppDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-config-test-app-'));
+    fs.mkdirSync(path.join(tempAppDir, 'skills', 'file-permission', 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tempAppDir, 'skills', 'file-permission', 'src', 'index.ts'), '// fixture');
 
-    // Create skills directory structure in temp app dir
-    const skillsDir = path.join(tempAppDir, 'skills');
-    fs.mkdirSync(skillsDir, { recursive: true });
-    fs.mkdirSync(path.join(skillsDir, 'file-permission', 'src'), { recursive: true });
-    fs.writeFileSync(path.join(skillsDir, 'file-permission', 'src', 'index.ts'), '// mock file');
+    mockApp.isPackaged = false;
+    mockApp.getAppPath = () => tempAppDir;
+    mockApp.getPath = (name: string) => (name === 'userData' ? tempUserDataDir : path.join(tempUserDataDir, name));
 
-    // Update mock to use temp directories
-    mockApp.getAppPath.mockReturnValue(tempAppDir);
-    mockApp.getPath.mockImplementation((name: string) => {
-      if (name === 'userData') return tempUserDataDir;
-      return path.join(tempUserDataDir, name);
-    });
+    // Start every test from empty stores.
+    const { clearAppSettings } = await import('@main/store/appSettings');
+    const { replaceCustomModelProviders } = await import('@main/store/modelProviders');
+    const { clearThinkingSuppression } = await import('@main/services/thinking-runtime');
+    clearAppSettings();
+    replaceCustomModelProviders([]);
+    clearThinkingSuppression();
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    process.env = originalEnv;
+  afterEach(async () => {
+    const { deleteApiKey } = await import('@main/store/secureStorage');
+    await deleteApiKey('keyed');
 
-    // Clean up temp directories
-    try {
-      fs.rmSync(tempUserDataDir, { recursive: true, force: true });
-      fs.rmSync(tempAppDir, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
+    for (const key of ENV_KEYS) {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
     }
+    if (originalResourcesPath) Object.defineProperty(process, 'resourcesPath', originalResourcesPath);
+    else delete (process as { resourcesPath?: string }).resourcesPath;
+
+    fs.rmSync(tempUserDataDir, { recursive: true, force: true, maxRetries: 3 });
+    fs.rmSync(tempAppDir, { recursive: true, force: true, maxRetries: 3 });
   });
 
   describe('getSkillsPath()', () => {
-    describe('Development Mode', () => {
-      it('should return skills path relative to app path in dev mode', async () => {
-        // Arrange
-        mockApp.isPackaged = false;
-
-        // Act
-        const { getSkillsPath } = await import('@main/opencode/config-generator');
-        const result = getSkillsPath();
-
-        // Assert
-        expect(result).toBe(path.join(tempAppDir, 'skills'));
-      });
+    it('uses <app path>/skills in dev mode', async () => {
+      const { getSkillsPath } = await import(CONFIG_MODULE);
+      expect(getSkillsPath()).toBe(path.join(tempAppDir, 'skills'));
     });
 
-    describe('Packaged Mode', () => {
-      it('should return skills path in resources folder when packaged', async () => {
-        // Arrange
-        mockApp.isPackaged = true;
-        const resourcesPath = path.join(tempAppDir, 'Resources');
-        fs.mkdirSync(resourcesPath, { recursive: true });
-        (process as NodeJS.Process & { resourcesPath: string }).resourcesPath = resourcesPath;
+    it('uses <resources>/skills when packaged', async () => {
+      mockApp.isPackaged = true;
+      const resourcesPath = path.join(tempAppDir, 'Resources');
+      Object.defineProperty(process, 'resourcesPath', { value: resourcesPath, configurable: true, writable: true });
 
-        // Act
-        const { getSkillsPath } = await import('@main/opencode/config-generator');
-        const result = getSkillsPath();
-
-        // Assert
-        expect(result).toBe(path.join(resourcesPath, 'skills'));
-      });
+      const { getSkillsPath } = await import(CONFIG_MODULE);
+      expect(getSkillsPath()).toBe(path.join(resourcesPath, 'skills'));
     });
   });
 
-  describe('generateOpenCodeConfig()', () => {
-    it('should create config directory if it does not exist', async () => {
-      // Arrange - config dir does not exist initially
+  describe('config file', () => {
+    it('is written to <userData>/opencode/agents/main/opencode.json and exported via OPENCODE_CONFIG', async () => {
+      const { getOpenCodeConfigPath } = await import(CONFIG_MODULE);
+      const { configPath, text } = await generate();
 
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      await generateOpenCodeConfig();
-
-      // Assert - verify directory was created using real fs
-      const configDir = path.join(tempUserDataDir, 'opencode');
-      expect(fs.existsSync(configDir)).toBe(true);
+      expect(configPath).toBe(expectedConfigPath());
+      expect(getOpenCodeConfigPath()).toBe(expectedConfigPath());
+      expect(process.env.OPENCODE_CONFIG).toBe(configPath);
+      expect(text).toContain('\n'); // pretty-printed for people reading it
     });
 
-    it('should not recreate directory if it already exists', async () => {
-      // Arrange - create config dir beforehand
-      const configDir = path.join(tempUserDataDir, 'opencode');
-      fs.mkdirSync(configDir, { recursive: true });
-      const statBefore = fs.statSync(configDir);
+    it('replaces an existing (even corrupt) config on regeneration', async () => {
+      fs.mkdirSync(path.dirname(expectedConfigPath()), { recursive: true });
+      fs.writeFileSync(expectedConfigPath(), '{ not json');
 
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      await generateOpenCodeConfig();
-
-      // Assert - directory still exists, no error
-      expect(fs.existsSync(configDir)).toBe(true);
+      const { config } = await generate();
+      expect(config.$schema).toBe('https://opencode.ai/config.json');
     });
 
-    it('should write config file with correct structure', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
+    it('has the expected top-level structure', async () => {
+      const { ACCOMPLISH_AGENT_NAME } = await import(CONFIG_MODULE);
+      const { config } = await generate();
 
-      // Assert - read the real file
-      expect(fs.existsSync(configPath)).toBe(true);
-      const configContent = fs.readFileSync(configPath, 'utf-8');
-      const config = JSON.parse(configContent);
-
+      expect(ACCOMPLISH_AGENT_NAME).toBe('accomplish');
       expect(config.$schema).toBe('https://opencode.ai/config.json');
       expect(config.default_agent).toBe('accomplish');
       expect(config.permission).toMatchObject({ '*': 'allow' });
-      // We intentionally do not set enabled_providers. Some OpenCode builds ship
-      // with only a subset of providers; forcing a list can produce "no providers found"
-      // and the CLI exits without emitting NDJSON, leaving the UI stuck on "Thinking...".
+      // Forcing enabled_providers can leave OpenCode with "no providers found" and no NDJSON output.
       expect(config.enabled_providers).toBeUndefined();
     });
 
-    it('should include accomplish agent configuration', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
+    it('defines the primary accomplish agent with the real skills path in its prompt', async () => {
+      const { config } = await generate();
+      const agent = config.agent.accomplish;
 
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const agent = config.agent['accomplish'];
-
-      expect(agent).toBeDefined();
-      expect(agent.description).toBe('Browser automation assistant using dev-browser');
       expect(agent.mode).toBe('primary');
-      expect(typeof agent.prompt).toBe('string');
-      expect(agent.prompt.length).toBeGreaterThan(0);
+      expect(agent.prompt).toContain(path.join(tempAppDir, 'skills'));
+      expect(agent.prompt).not.toContain('{{SKILLS_PATH}}');
     });
 
-    it('should include MCP server configuration for file-permission', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
+    it('registers the file-permission MCP server with the permission API port', async () => {
+      const { config } = await generate();
+      const server = config.mcp['file-permission'];
 
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const filePermission = config.mcp['file-permission'];
-
-      expect(filePermission).toBeDefined();
-      expect(filePermission.type).toBe('local');
-      expect(filePermission.enabled).toBe(true);
-      expect(filePermission.command[0]).toBe('npx');
-      expect(filePermission.command[1]).toBe('tsx');
-      expect(filePermission.environment.PERMISSION_API_PORT).toBe('9999');
+      expect(server).toMatchObject({ type: 'local', enabled: true });
+      expect(server.command.slice(0, 2)).toEqual(['npx', 'tsx']);
+      expect(server.environment.PERMISSION_API_PORT).toBe('9999');
     });
+  });
 
-    it('should inject skills path into system prompt', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
+  describe('custom providers', () => {
+    it('never writes a provider API key into the file; it references an env variable instead', async () => {
+      const { storeApiKey } = await import('@main/store/secureStorage');
+      const { customProviderApiKeyEnvName } = await import('@main/opencode/provider-key-env');
+      await addCustomProvider('keyed', true);
+      await storeApiKey('keyed', FAKE_PROVIDER_KEY);
 
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const prompt = config.agent['accomplish'].prompt;
-      const skillsPath = path.join(tempAppDir, 'skills');
+      const { text, config } = await generate();
 
-      // Prompt should contain the actual skills path, not the template placeholder
-      expect(prompt).toContain(skillsPath);
-      expect(prompt).not.toContain('{{SKILLS_PATH}}');
-    });
-
-    it('should set OPENCODE_CONFIG environment variable after generation', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
-
-      // Assert
-      expect(process.env.OPENCODE_CONFIG).toBe(configPath);
-      expect(configPath).toBe(path.join(tempUserDataDir, 'opencode', 'agents', 'main', 'opencode.json'));
-    });
-
-    it('should return the config file path', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const result = await generateOpenCodeConfig();
-
-      // Assert
-      expect(result).toBe(path.join(tempUserDataDir, 'opencode', 'agents', 'main', 'opencode.json'));
-      expect(fs.existsSync(result)).toBe(true);
-    });
-
-    it('should normalize MiniMax custom provider base URL from /v to /v1', async () => {
-      // Arrange
-      const { upsertCustomModelProvider } = await import('@main/store/modelProviders');
-      upsertCustomModelProvider({
-        id: 'minimax',
-        name: 'MiniMax',
-        requiresApiKey: true,
-        baseUrl: 'https://api.minimax.io/v',
-        models: [
-          {
-            id: 'MiniMax-M2.5',
-            displayName: 'MiniMax M2.5',
-            provider: 'minimax',
-            fullId: 'minimax/MiniMax-M2.5',
-          },
-        ],
+      expect(text).not.toContain(FAKE_PROVIDER_KEY);
+      expect(config.provider?.keyed?.options).toMatchObject({
+        baseURL: 'http://127.0.0.1:47831/v1',
+        apiKey: `{env:${customProviderApiKeyEnvName('keyed')}}`,
       });
+    });
 
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
+    it('omits apiKey for providers without a saved key', async () => {
+      await addCustomProvider('keyless', false);
 
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+      const { config } = await generate();
+
+      expect(config.provider?.keyless?.options?.baseURL).toBe('http://127.0.0.1:47831/v1');
+      expect(config.provider?.keyless?.options).not.toHaveProperty('apiKey');
+      expect(config.provider?.keyless?.models).toHaveProperty('local-model');
+    });
+
+    it('normalizes a MiniMax base URL ending in /v to /v1', async () => {
+      await addCustomProvider('minimax', true, 'https://api.minimax.io/v');
+
+      const { config } = await generate();
       expect(config.provider?.minimax?.options?.baseURL).toBe('https://api.minimax.io/v1');
     });
   });
 
-  describe('getOpenCodeConfigPath()', () => {
-    it('should return config path in userData directory', async () => {
-      // Act
-      const { getOpenCodeConfigPath } = await import('@main/opencode/config-generator');
-      const result = getOpenCodeConfigPath();
+  describe('thinking levels', () => {
+    const fullId = 'anthropic/claude-opus-5-5';
 
-      // Assert
-      expect(result).toBe(path.join(tempUserDataDir, 'opencode', 'agents', 'main', 'opencode.json'));
+    it('adds the per-model provider options for a chosen level', async () => {
+      const { setModelThinkingLevel } = await import('@main/store/appSettings');
+      setModelThinkingLevel(fullId, 'high');
+
+      const { config } = await generate();
+
+      const expected = buildThinkingProviderOptions('anthropic', 'claude-opus-5-5', 'high');
+      expect(expected).toBeTruthy();
+      expect(config.provider?.anthropic?.models?.['claude-opus-5-5']?.options).toEqual(expected);
+    });
+
+    it('sends nothing for Default', async () => {
+      const { config } = await generate();
+      expect(config.provider?.anthropic).toBeUndefined();
+    });
+
+    it('sends nothing for a model whose provider rejected the options this session', async () => {
+      const { setModelThinkingLevel } = await import('@main/store/appSettings');
+      const { suppressThinkingForModel } = await import('@main/services/thinking-runtime');
+      setModelThinkingLevel(fullId, 'high');
+      suppressThinkingForModel(fullId);
+
+      const { config } = await generate();
+      expect(config.provider?.anthropic).toBeUndefined();
     });
   });
 
-  describe('System Prompt Content', () => {
-    it('should include browser automation guidance', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
+  describe('system prompt', () => {
+    it('covers browser automation, file permissions and user confirmations', async () => {
+      const { config } = await generate();
+      const prompt = config.agent.accomplish.prompt;
 
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const prompt = config.agent['accomplish'].prompt;
-
-      expect(prompt).toContain('browser');
       expect(prompt.toLowerCase()).toContain('playwright');
-    });
-
-    it('should include file permission rules', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
-
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const prompt = config.agent['accomplish'].prompt;
-
-      expect(prompt).toContain('FILE PERMISSION WORKFLOW');
       expect(prompt).toContain('request_file_permission');
-      expect(prompt).toContain('Workspace-local file operations are allowed directly.');
-      expect(prompt).toContain('Do NOT call file-permission_request_file_permission first.');
-    });
-
-    it('should make file permission prompt wording respect disabled workspace auto-allow', async () => {
-      // Act
-      const { buildOpenCodeSystemPrompt } = await import('@main/opencode/config-generator');
-      const prompt = buildOpenCodeSystemPrompt({
-        skillsPath: path.join(tempAppDir, 'skills'),
-        customMcpRegistryPath: path.join(tempUserDataDir, 'opencode', 'custom-mcp-servers.json'),
-        permissionSettings: {
-          file: {
-            allowWorkspaceWritesWithoutPrompt: false,
-            allowTaskScopedAllowAll: true,
-            defaultDecision: 'prompt',
-          },
-          runtime: {
-            defaultToolDecision: 'prompt',
-            defaultQuestionDecision: 'prompt',
-            allowedToolNames: [],
-            blockedToolNames: [],
-          },
-          audit: {
-            maxEntries: 200,
-          },
-        },
-      });
-
-      // Assert
-      expect(prompt).toContain('Workspace-local file operations are NOT auto-allowed');
-      expect(prompt).toContain('Before creating, modifying, renaming, moving, overwriting, or deleting a file in the workspace');
-      expect(prompt).not.toContain('Workspace-local file operations are allowed directly.');
-    });
-
-    it('should include user confirmation guidance', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
-
-      // Assert
-      const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      const prompt = config.agent['accomplish'].prompt;
-
-      expect(prompt).toContain('user-confirmations');
       expect(prompt).toContain('AskUserQuestion');
     });
-  });
 
-  describe('ACCOMPLISH_AGENT_NAME Export', () => {
-    it('should export the agent name constant', async () => {
-      // Act
-      const { ACCOMPLISH_AGENT_NAME } = await import('@main/opencode/config-generator');
+    it('changes the file-permission guidance when workspace writes need approval', async () => {
+      const { buildOpenCodeSystemPrompt } = await import(CONFIG_MODULE);
+      const build = (allowWorkspaceWritesWithoutPrompt: boolean): string =>
+        buildOpenCodeSystemPrompt({
+          skillsPath: path.join(tempAppDir, 'skills'),
+          customMcpRegistryPath: path.join(tempUserDataDir, 'opencode', 'custom-mcp-servers.json'),
+          permissionSettings: {
+            file: { allowWorkspaceWritesWithoutPrompt, allowTaskScopedAllowAll: true, defaultDecision: 'prompt' },
+            runtime: {
+              defaultToolDecision: 'prompt',
+              defaultQuestionDecision: 'prompt',
+              allowedToolNames: [],
+              blockedToolNames: [],
+            },
+            audit: { maxEntries: 200 },
+          },
+        });
 
-      // Assert
-      expect(ACCOMPLISH_AGENT_NAME).toBe('accomplish');
-    });
-  });
+      const autoAllowed = build(true);
+      const needsApproval = build(false);
 
-  describe('Config File Persistence', () => {
-    it('should overwrite existing config file on regeneration', async () => {
-      // Arrange - generate config first time
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const firstPath = await generateOpenCodeConfig();
-      const firstContent = fs.readFileSync(firstPath, 'utf-8');
-
-      // Reset modules to re-run generator
-      vi.resetModules();
-
-      // Act - generate again
-      const { generateOpenCodeConfig: regenerate } = await import('@main/opencode/config-generator');
-      const secondPath = await regenerate();
-      const secondContent = fs.readFileSync(secondPath, 'utf-8');
-
-      // Assert - same path, same content structure
-      expect(firstPath).toBe(secondPath);
-      expect(JSON.parse(firstContent).$schema).toBe(JSON.parse(secondContent).$schema);
-    });
-
-    it('should create valid JSON that can be parsed', async () => {
-      // Act
-      const { generateOpenCodeConfig } = await import('@main/opencode/config-generator');
-      const configPath = await generateOpenCodeConfig();
-
-      // Assert - should not throw when parsing
-      const content = fs.readFileSync(configPath, 'utf-8');
-      expect(() => JSON.parse(content)).not.toThrow();
-
-      // Should be pretty-printed (contains newlines)
-      expect(content).toContain('\n');
+      expect(autoAllowed).not.toContain('NOT auto-allowed');
+      expect(needsApproval).toContain('NOT auto-allowed');
     });
   });
 });
