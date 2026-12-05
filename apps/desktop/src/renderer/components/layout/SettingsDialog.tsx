@@ -19,6 +19,7 @@ import {
   type RefObject,
 } from 'react';
 import { getAccomplish } from '@/lib/accomplish';
+import { getIpcErrorMessage } from '@/lib/ipc-errors';
 import { analytics } from '@/lib/analytics';
 import {
   Dialog,
@@ -4628,8 +4629,7 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
       }));
       onApiKeySaved?.();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to save API key.';
-      setError(message);
+      setError(getIpcErrorMessage(err, 'Failed to save API key.'));
     } finally {
       setIsSaving(false);
     }

@@ -1,13 +1,27 @@
 /**
- * Integration tests for secureStorage module
- * Tests real electron-store interactions with encrypted API key storage
+ * Integration tests for secureStorage module.
+ * Secrets live only in the OS keychain; under test an in-memory keychain stands in for it.
  * @module __tests__/integration/main/secureStorage.integration.test
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import type { SecretBackend } from '@main/store/secureStorage';
+
+function createFakeBackend(initial: Record<string, string> = {}): SecretBackend {
+  const secrets = new Map(Object.entries(initial));
+  return {
+    get: async (account) => secrets.get(account) ?? null,
+    set: async (account, value) => {
+      secrets.set(account, value);
+    },
+    delete: async (account) => secrets.delete(account),
+    list: async () => [...secrets.entries()].map(([account, password]) => ({ account, password })),
+  };
+}
 
 // Create a unique temp directory for each test run
 let tempDir: string;
@@ -82,21 +96,15 @@ describe('secureStorage Integration', () => {
       expect(result).toBeNull();
     });
 
-    it('should encrypt the API key in storage', async () => {
+    it('should never write secrets into the app data folder', async () => {
       // Arrange
       const { storeApiKey } = await import('@main/store/secureStorage');
-      const testKey = 'sk-test-visible-key';
 
       // Act
-      await storeApiKey('anthropic', testKey);
+      await storeApiKey('anthropic', 'fake-visible-key');
 
-      // Assert - check that the raw file does not contain the key in plain text
-      const files = fs.readdirSync(tempDir);
-      const storeFile = files.find(f => f.includes('secure-storage'));
-      if (storeFile) {
-        const content = fs.readFileSync(path.join(tempDir, storeFile), 'utf-8');
-        expect(content).not.toContain(testKey);
-      }
+      // Assert - nothing is written to userData (portable install dir / repo .dev-data)
+      expect(fs.readdirSync(tempDir)).toEqual([]);
     });
 
     it('should overwrite existing key for same provider', async () => {
@@ -367,19 +375,6 @@ describe('secureStorage Integration', () => {
       expect(result).toBe('new-key');
     });
 
-    it('should reset salt and derived key', async () => {
-      // Arrange
-      const { storeApiKey, getApiKey, clearSecureStorage } = await import('@main/store/secureStorage');
-      await storeApiKey('anthropic', 'test-key-1');
-
-      // Act
-      await clearSecureStorage();
-      await storeApiKey('anthropic', 'test-key-2');
-      const result = await getApiKey('anthropic');
-
-      // Assert - key should be retrievable with new encryption
-      expect(result).toBe('test-key-2');
-    });
   });
 
   describe('listStoredCredentials', () => {
@@ -410,8 +405,8 @@ describe('secureStorage Integration', () => {
     });
   });
 
-  describe('encryption consistency', () => {
-    it('should decrypt values correctly after module reload', async () => {
+  describe('persistence', () => {
+    it('should keep values after module reload', async () => {
       // Arrange - store key in first module instance
       const module1 = await import('@main/store/secureStorage');
       await module1.storeApiKey('anthropic', 'persistent-key-123');
@@ -425,7 +420,7 @@ describe('secureStorage Integration', () => {
       expect(result).toBe('persistent-key-123');
     });
 
-    it('should maintain encryption across multiple store/retrieve cycles', async () => {
+    it('should keep the latest value across multiple store/retrieve cycles', async () => {
       // Arrange
       const { storeApiKey, getApiKey } = await import('@main/store/secureStorage');
 
@@ -438,26 +433,115 @@ describe('secureStorage Integration', () => {
       }
     });
 
-    it('should use unique IV for each encryption', async () => {
-      // This test verifies that the same plaintext produces different ciphertext
-      // due to random IV generation by storing the same value twice
-      // and confirming decryption works for both
-      const { storeApiKey, getApiKey, clearSecureStorage } = await import('@main/store/secureStorage');
+    it('should store the same value for two providers independently', async () => {
+      const { storeApiKey, getApiKey } = await import('@main/store/secureStorage');
 
-      // Store the same plaintext for two different providers
       await storeApiKey('anthropic', 'same-key-value');
       await storeApiKey('openai', 'same-key-value');
 
-      // Both should decrypt correctly (proving unique IVs didn't break anything)
-      const anthropicKey = await getApiKey('anthropic');
-      const openaiKey = await getApiKey('openai');
+      expect(await getApiKey('anthropic')).toBe('same-key-value');
+      expect(await getApiKey('openai')).toBe('same-key-value');
+    });
+  });
 
-      expect(anthropicKey).toBe('same-key-value');
-      expect(openaiKey).toBe('same-key-value');
+  describe('keychain unavailable', () => {
+    afterEach(async () => {
+      const { __setSecretBackendForTests } = await import('@main/store/secureStorage');
+      __setSecretBackendForTests(undefined);
+    });
 
-      // If the IVs were the same, we'd have potential security issues,
-      // but since this is an integration test, we verify the functionality works.
-      // The encryption implementation uses crypto.randomBytes for IV generation.
+    it('should refuse to save and write nothing to disk', async () => {
+      const { storeApiKey, getApiKey, isKeychainAvailable, KeychainUnavailableError, __setSecretBackendForTests } =
+        await import('@main/store/secureStorage');
+      __setSecretBackendForTests(null);
+
+      await expect(storeApiKey('anthropic', 'fake-should-not-be-saved')).rejects.toBeInstanceOf(KeychainUnavailableError);
+      await expect(storeApiKey('anthropic', 'fake-should-not-be-saved')).rejects.toThrow(/OS keychain unavailable/);
+      expect(await isKeychainAvailable()).toBe(false);
+      expect(await getApiKey('anthropic')).toBeNull();
+      expect(fs.readdirSync(tempDir)).toEqual([]);
+    });
+
+    it('should still allow deleting (no-op) and listing (empty)', async () => {
+      const { deleteApiKey, listStoredCredentials, hasAnyApiKey, __setSecretBackendForTests } = await import(
+        '@main/store/secureStorage'
+      );
+      __setSecretBackendForTests(null);
+
+      expect(await deleteApiKey('anthropic')).toBe(false);
+      expect(await listStoredCredentials()).toEqual([]);
+      expect(await hasAnyApiKey()).toBe(false);
+    });
+  });
+
+  describe('legacy encrypted-file migration', () => {
+    // Mirrors the encryption used by the removed file fallback.
+    const encryptLegacy = (value: string, saltBase64: string, dataDir: string) => {
+      const machineData = [os.platform(), os.homedir(), os.userInfo().username, dataDir, 'ai.accomplish.desktop'].join(':');
+      const key = crypto.pbkdf2Sync(machineData, Buffer.from(saltBase64, 'base64'), 100000, 32, 'sha256');
+      const iv = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+      const encrypted = cipher.update(value, 'utf8', 'base64') + cipher.final('base64');
+      return `${iv.toString('base64')}:${cipher.getAuthTag().toString('base64')}:${encrypted}`;
+    };
+
+    const writeLegacyFile = (values: Record<string, string>) => {
+      const salt = crypto.randomBytes(32).toString('base64');
+      const file = path.join(tempDir, 'secure-storage.json');
+      const encrypted = Object.fromEntries(
+        Object.entries(values).map(([account, value]) => [account, encryptLegacy(value, salt, tempDir)])
+      );
+      fs.writeFileSync(file, JSON.stringify({ values: encrypted, salt }));
+      return { file, salt };
+    };
+
+    it('should move legacy secrets into the keychain and delete the file', async () => {
+      const { migrateLegacySecretFiles, getApiKey, getDiscordToken, __setSecretBackendForTests } = await import(
+        '@main/store/secureStorage'
+      );
+      const backend = createFakeBackend();
+      __setSecretBackendForTests(backend);
+      const { file } = writeLegacyFile({ 'apiKey:anthropic': 'fake-legacy-anthropic', 'discord:botToken': 'legacy-bot' });
+
+      const result = await migrateLegacySecretFiles(backend, [file]);
+
+      expect(result).toMatchObject({ migrated: 2, unreadable: 0, filesDeleted: [file] });
+      expect(fs.existsSync(file)).toBe(false);
+      expect(await getApiKey('anthropic')).toBe('fake-legacy-anthropic');
+      expect(await getDiscordToken()).toBe('legacy-bot');
+      __setSecretBackendForTests(undefined);
+    });
+
+    it('should not overwrite a value already in the keychain', async () => {
+      const { migrateLegacySecretFiles } = await import('@main/store/secureStorage');
+      const backend = createFakeBackend({ 'apiKey:anthropic': 'fake-current' });
+      const { file } = writeLegacyFile({ 'apiKey:anthropic': 'fake-old' });
+
+      const result = await migrateLegacySecretFiles(backend, [file]);
+
+      expect(result).toMatchObject({ migrated: 0, skippedExisting: 1, filesDeleted: [file] });
+      expect(await backend.get('apiKey:anthropic')).toBe('fake-current');
+    });
+
+    it('should keep the file when a value cannot be decrypted', async () => {
+      const { migrateLegacySecretFiles } = await import('@main/store/secureStorage');
+      const backend = createFakeBackend();
+      const { file, salt } = writeLegacyFile({ 'apiKey:openai': 'fake-ok' });
+      const content = JSON.parse(fs.readFileSync(file, 'utf8'));
+      content.values['apiKey:google'] = 'not:valid:ciphertext';
+      fs.writeFileSync(file, JSON.stringify({ ...content, salt }));
+
+      const result = await migrateLegacySecretFiles(backend, [file]);
+
+      expect(result).toMatchObject({ migrated: 1, unreadable: 1, filesDeleted: [] });
+      expect(fs.existsSync(file)).toBe(true);
+      expect(await backend.get('apiKey:openai')).toBe('fake-ok');
+    });
+
+    it('should ignore missing files', async () => {
+      const { migrateLegacySecretFiles } = await import('@main/store/secureStorage');
+      const result = await migrateLegacySecretFiles(createFakeBackend(), [path.join(tempDir, 'missing.json')]);
+      expect(result).toEqual({ migrated: 0, skippedExisting: 0, unreadable: 0, filesDeleted: [] });
     });
   });
 

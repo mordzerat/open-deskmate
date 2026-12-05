@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getAccomplish } from '@/lib/accomplish';
+import { getIpcErrorMessage } from '@/lib/ipc-errors';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -184,7 +185,7 @@ export default function OnboardingPage({ onComplete }: OnboardingPageProps) {
       setApiKey('');
     } catch (error) {
       console.error('Failed to save API key:', error);
-      setApiKeyError('Unable to save API key.');
+      setApiKeyError(getIpcErrorMessage(error, 'Unable to save API key.'));
     } finally {
       setSavingKey(false);
     }

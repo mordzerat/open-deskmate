@@ -1,960 +1,308 @@
-import Store from 'electron-store';
 import { app } from 'electron';
 import * as crypto from 'crypto';
+import * as fs from 'fs';
 import * as os from 'os';
+import * as path from 'path';
+
+/**
+ * Secret storage (API keys, bot tokens, connector secrets) backed only by the OS keychain:
+ * macOS Keychain, Windows Credential Manager or Linux Secret Service, via `keytar`.
+ *
+ * Secrets are never written to the app's data folder. That folder can be the portable install directory
+ * or the repo's `.dev-data` (see portable-data.ts), so a file fallback would put secrets next to the app.
+ * When the keychain is unavailable, saving throws KeychainUnavailableError and reading returns null.
+ *
+ * Earlier versions fell back to an AES-encrypted electron-store file (`secure-storage*.json`). On first
+ * keychain access those values are moved into the keychain and the file is deleted (see migrateLegacySecretFiles).
+ *
+ * Tests (VITEST / NODE_ENV=test) use an in-memory store and never touch the real keychain.
+ */
 
 const KEYCHAIN_SERVICE = 'ai.accomplish.desktop';
 
-/**
- * Secure storage using OS keychain when available (keytar),
- * falling back to electron-store with custom AES-256-GCM encryption.
- *
- * This implementation derives an encryption key from machine-specific values
- * (hostname, platform, user home directory, app path) to avoid macOS Keychain
- * prompts while still providing reasonable security for API keys.
- *
- * Security considerations:
- * - Keys are encrypted at rest using AES-256-GCM
- * - Encryption key is derived from machine-specific data (not stored)
- * - Less secure than Keychain (key derivation could be reverse-engineered)
- * - Suitable for API keys that can be rotated if compromised
- */
+export class KeychainUnavailableError extends Error {
+  readonly code = 'KEYCHAIN_UNAVAILABLE';
 
-// Use different store names for dev vs production to avoid conflicts
-const getStoreName = () => (app.isPackaged ? 'secure-storage' : 'secure-storage-dev');
-
-interface SecureStorageSchema {
-  /** Encrypted values stored as base64 strings (format: iv:authTag:ciphertext) */
-  values: Record<string, string>;
-  /** Salt for key derivation (generated once per installation) */
-  salt?: string;
+  constructor() {
+    super(
+      'OS keychain unavailable: the secret was not saved. OpenDeskmate stores API keys and tokens only in the ' +
+        'OS keychain (Windows Credential Manager, macOS Keychain or Linux Secret Service).'
+    );
+    this.name = 'KeychainUnavailableError';
+  }
 }
 
-// Lazy initialization to ensure app is ready
-let _secureStore: Store<SecureStorageSchema> | null = null;
-let _derivedKey: Buffer | null = null;
-let _keytarModule: typeof import('keytar') | null | undefined = undefined;
+export interface StoredCredential {
+  account: string;
+  password: string;
+}
 
-async function getKeytar(): Promise<typeof import('keytar') | null> {
-  if (_keytarModule !== undefined) {
-    return _keytarModule;
-  }
+export interface SecretBackend {
+  get(account: string): Promise<string | null>;
+  set(account: string, value: string): Promise<void>;
+  delete(account: string): Promise<boolean>;
+  list(): Promise<StoredCredential[]>;
+}
 
-  // Unit/integration tests should never touch the real OS keychain.
-  // Force the encrypted file-store fallback for determinism.
-  if (process.env.VITEST || process.env.NODE_ENV === 'test') {
-    _keytarModule = null;
-    return null;
-  }
+function isTestEnv(): boolean {
+  return Boolean(process.env.VITEST) || process.env.NODE_ENV === 'test';
+}
 
+// Kept on globalThis so test values survive vi.resetModules(), like a real keychain survives a restart.
+const TEST_SECRETS_KEY = Symbol.for('opendeskmate.secureStorage.testSecrets');
+
+function createMemoryBackend(): SecretBackend {
+  const globalStore = globalThis as unknown as Record<symbol, Map<string, string> | undefined>;
+  const secrets = (globalStore[TEST_SECRETS_KEY] ??= new Map<string, string>());
+  return {
+    get: async (account) => secrets.get(account) ?? null,
+    set: async (account, value) => {
+      secrets.set(account, value);
+    },
+    delete: async (account) => secrets.delete(account),
+    list: async () => [...secrets.entries()].map(([account, password]) => ({ account, password })),
+  };
+}
+
+async function loadKeytarBackend(): Promise<SecretBackend | null> {
   try {
     const module = await import('keytar');
-    const resolved = (module as unknown as { default?: typeof import('keytar') }).default || module;
-    _keytarModule = resolved;
-    return resolved;
-  } catch {
-    _keytarModule = null;
+    const keytar = ((module as unknown as { default?: typeof import('keytar') }).default || module) as typeof import('keytar');
+    return {
+      get: (account) => keytar.getPassword(KEYCHAIN_SERVICE, account),
+      set: (account, value) => keytar.setPassword(KEYCHAIN_SERVICE, account, value),
+      delete: (account) => keytar.deletePassword(KEYCHAIN_SERVICE, account),
+      list: async () =>
+        (await keytar.findCredentials(KEYCHAIN_SERVICE)).map((cred) => ({ account: cred.account, password: cred.password })),
+    };
+  } catch (error) {
+    console.error('[SecureStorage] OS keychain unavailable (keytar failed to load):', error);
     return null;
   }
 }
 
-function getSecureStore(): Store<SecureStorageSchema> {
-  if (!_secureStore) {
-    _secureStore = new Store<SecureStorageSchema>({
-      name: getStoreName(),
-      defaults: { values: {} },
-    });
+let backendPromise: Promise<SecretBackend | null> | null = null;
+let backendOverride: SecretBackend | null | undefined;
+
+async function getBackend(): Promise<SecretBackend | null> {
+  if (backendOverride !== undefined) return backendOverride;
+  if (!backendPromise) {
+    backendPromise = (async () => {
+      if (isTestEnv()) return createMemoryBackend();
+      const backend = await loadKeytarBackend();
+      if (backend) {
+        try {
+          await migrateLegacySecretFiles(backend, getLegacySecretFileCandidates());
+        } catch (error) {
+          console.error('[SecureStorage] Legacy secret migration failed:', error);
+        }
+      }
+      return backend;
+    })();
   }
-  return _secureStore;
+  return backendPromise;
 }
 
-/**
- * Get or create a salt for key derivation.
- * The salt is stored in the config file and generated once per installation.
- */
-function getSalt(): Buffer {
-  const store = getSecureStore();
-  let saltBase64 = store.get('salt');
+/** Test hook: force a backend (null simulates an unavailable keychain); pass undefined to restore. */
+export function __setSecretBackendForTests(backend: SecretBackend | null | undefined): void {
+  backendOverride = backend;
+  backendPromise = null;
+}
 
-  if (!saltBase64) {
-    // Generate a new random salt
-    const salt = crypto.randomBytes(32);
-    saltBase64 = salt.toString('base64');
-    store.set('salt', saltBase64);
+/** Whether secrets can be saved on this machine. */
+export async function isKeychainAvailable(): Promise<boolean> {
+  return (await getBackend()) !== null;
+}
+
+async function setSecret(account: string, value: string): Promise<void> {
+  if (value === '') {
+    await deleteSecret(account);
+    return;
   }
-
-  return Buffer.from(saltBase64, 'base64');
+  const backend = await getBackend();
+  if (!backend) throw new KeychainUnavailableError();
+  await backend.set(account, value);
 }
 
-/**
- * Derive an encryption key from machine-specific data.
- * This is deterministic for the same machine/installation.
- *
- * Note: We avoid hostname as it can be changed by users (renaming laptop).
- */
-function getDerivedKey(): Buffer {
-  if (_derivedKey) {
-    return _derivedKey;
-  }
-
-  // Combine machine-specific values to create a unique identifier
-  const machineData = [
-    os.platform(),
-    os.homedir(),
-    os.userInfo().username,
-    app.getPath('userData'),
-    'ai.accomplish.desktop', // App identifier
-  ].join(':');
-
-  const salt = getSalt();
-
-  // Use PBKDF2 to derive a 256-bit key
-  _derivedKey = crypto.pbkdf2Sync(
-    machineData,
-    salt,
-    100000, // iterations
-    32, // key length (256 bits)
-    'sha256'
-  );
-
-  return _derivedKey;
+async function getSecret(account: string): Promise<string | null> {
+  const backend = await getBackend();
+  if (!backend) return null;
+  return (await backend.get(account)) || null;
 }
 
-/**
- * Encrypt a string using AES-256-GCM.
- * Returns format: iv:authTag:ciphertext (all base64)
- */
-function encryptValue(value: string): string {
-  const key = getDerivedKey();
-  const iv = crypto.randomBytes(12); // GCM recommended IV size
-
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-
-  let encrypted = cipher.update(value, 'utf8', 'base64');
-  encrypted += cipher.final('base64');
-
-  const authTag = cipher.getAuthTag();
-
-  // Format: iv:authTag:ciphertext
-  return `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted}`;
+async function deleteSecret(account: string): Promise<boolean> {
+  const backend = await getBackend();
+  if (!backend) return false;
+  return backend.delete(account);
 }
 
-/**
- * Decrypt a value encrypted with encryptValue.
- */
-function decryptValue(encryptedData: string): string | null {
+// ---------------------------------------------------------------------------------------------------------
+// Legacy encrypted-file migration
+// ---------------------------------------------------------------------------------------------------------
+
+const LEGACY_FILE_NAMES = ['secure-storage.json', 'secure-storage-dev.json'];
+const LEGACY_DATA_DIR_NAMES = ['OpenDeskmate', 'Open Deskmate', 'opendeskmate', path.join('@accomplish', 'desktop'), 'Accomplish'];
+
+/** Folders where earlier versions may have left `secure-storage*.json`. */
+export function getLegacySecretFileCandidates(): string[] {
+  const dirs = new Set<string>();
   try {
-    const parts = encryptedData.split(':');
-    if (parts.length !== 3) {
-      // Invalid format
-      return null;
-    }
-
-    const [ivBase64, authTagBase64, ciphertext] = parts;
-    const key = getDerivedKey();
-    const iv = Buffer.from(ivBase64, 'base64');
-    const authTag = Buffer.from(authTagBase64, 'base64');
-
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-    decipher.setAuthTag(authTag);
-
-    let decrypted = decipher.update(ciphertext, 'base64', 'utf8');
-    decrypted += decipher.final('utf8');
-
-    return decrypted;
+    dirs.add(app.getPath('userData'));
   } catch {
-    // Decryption failed (wrong key, corrupted data, etc.)
-    // Don't log error details to avoid leaking sensitive context
+    // ignore
+  }
+  try {
+    const appData = app.getPath('appData');
+    for (const name of LEGACY_DATA_DIR_NAMES) dirs.add(path.join(appData, name));
+  } catch {
+    // ignore
+  }
+  return [...dirs].flatMap((dir) => LEGACY_FILE_NAMES.map((file) => path.join(dir, file)));
+}
+
+/**
+ * Decrypts a value written by the old file fallback. Its key was derived from machine values plus the
+ * userData folder the file lived in, so `dataDir` must be the file's own folder.
+ */
+function decryptLegacyValue(encrypted: string, saltBase64: string, dataDir: string): string | null {
+  try {
+    const [ivBase64, authTagBase64, ciphertext] = encrypted.split(':');
+    if (!ivBase64 || !authTagBase64 || ciphertext === undefined) return null;
+    const machineData = [os.platform(), os.homedir(), os.userInfo().username, dataDir, KEYCHAIN_SERVICE].join(':');
+    const key = crypto.pbkdf2Sync(machineData, Buffer.from(saltBase64, 'base64'), 100000, 32, 'sha256');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(ivBase64, 'base64'));
+    decipher.setAuthTag(Buffer.from(authTagBase64, 'base64'));
+    return decipher.update(ciphertext, 'base64', 'utf8') + decipher.final('utf8');
+  } catch {
     return null;
   }
 }
 
-/**
- * Store an API key securely
- */
-export async function storeApiKey(provider: string, apiKey: string): Promise<void> {
-  if (apiKey === '') {
-    await deleteApiKey(provider);
-    return;
-  }
-  const keytar = await getKeytar();
-  const account = `apiKey:${provider}`;
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, account, apiKey);
-    // Remove any legacy stored value to avoid duplication
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[account]) {
-      delete values[account];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(apiKey);
-  const values = store.get('values');
-  values[account] = encrypted;
-  store.set('values', values);
+export interface LegacyMigrationResult {
+  migrated: number;
+  skippedExisting: number;
+  unreadable: number;
+  filesDeleted: string[];
 }
 
 /**
- * Retrieve an API key
+ * Moves secrets from legacy `secure-storage*.json` files into the keychain. A value already in the keychain
+ * wins. A file is deleted once every value in it is in the keychain; files with undecryptable values are kept.
  */
-export async function getApiKey(provider: string): Promise<string | null> {
-  const keytar = await getKeytar();
-  const account = `apiKey:${provider}`;
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, account);
-    if (stored) {
-      return stored;
-    }
-  }
+export async function migrateLegacySecretFiles(backend: SecretBackend, files: string[]): Promise<LegacyMigrationResult> {
+  const result: LegacyMigrationResult = { migrated: 0, skippedExisting: 0, unreadable: 0, filesDeleted: [] };
 
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[account];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
+  for (const file of files) {
+    let parsed: { values?: Record<string, string>; salt?: string };
     try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, account, decrypted);
-      delete values[account];
-      store.set('values', values);
+      if (!fs.existsSync(file)) continue;
+      parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch {
-      // Ignore migration failures and keep fallback data
+      console.warn('[SecureStorage] Could not read legacy secret file:', file);
+      continue;
+    }
+
+    const values = parsed.values ?? {};
+    let unreadableInFile = 0;
+    for (const [account, encrypted] of Object.entries(values)) {
+      if (await backend.get(account)) {
+        result.skippedExisting += 1;
+        continue;
+      }
+      const decrypted = parsed.salt ? decryptLegacyValue(encrypted, parsed.salt, path.dirname(file)) : null;
+      if (!decrypted) {
+        unreadableInFile += 1;
+        continue;
+      }
+      await backend.set(account, decrypted);
+      result.migrated += 1;
+    }
+
+    result.unreadable += unreadableInFile;
+    if (unreadableInFile === 0) {
+      fs.rmSync(file, { force: true });
+      result.filesDeleted.push(file);
+    } else {
+      console.warn(`[SecureStorage] ${unreadableInFile} legacy secret(s) in ${file} could not be decrypted; file kept.`);
     }
   }
-  return decrypted;
+
+  if (result.migrated > 0 || result.filesDeleted.length > 0) {
+    console.log(
+      `[SecureStorage] Moved ${result.migrated} legacy secret(s) into the OS keychain; removed ${result.filesDeleted.length} file(s).`
+    );
+  }
+  return result;
 }
 
-/**
- * Delete an API key
- */
-export async function deleteApiKey(provider: string): Promise<boolean> {
-  const keytar = await getKeytar();
-  const account = `apiKey:${provider}`;
-  let removed = false;
+// ---------------------------------------------------------------------------------------------------------
+// Public API (account names are unchanged from earlier versions, so existing keychain entries keep working)
+// ---------------------------------------------------------------------------------------------------------
 
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, account);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (account in values) {
-    delete values[account];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
+const apiKeyAccount = (provider: string) => `apiKey:${provider}`;
 const DISCORD_TOKEN_ACCOUNT = 'discord:botToken';
 const TELEGRAM_TOKEN_ACCOUNT = 'telegram:botToken';
 const VOICEWAKE_ACCESS_KEY_ACCOUNT = 'voicewake:accessKey';
 const GATEWAY_TOKEN_ACCOUNT = 'gateway:token';
 const GATEWAY_PASSWORD_ACCOUNT = 'gateway:password';
-const GATEWAY_CONNECTOR_SECRET_ACCOUNT_PREFIX = 'gateway-connector';
-const APP_CONNECTOR_SECRET_ACCOUNT_PREFIX = 'app-connector';
-const APP_CONNECTOR_OAUTH_CLIENT_SECRET_ACCOUNT_PREFIX = 'app-connector-oauth-client';
-
-/**
- * Store Discord bot token securely.
- */
-export async function storeDiscordToken(token: string): Promise<void> {
-  if (token === '') {
-    await deleteDiscordToken();
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, DISCORD_TOKEN_ACCOUNT, token);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[DISCORD_TOKEN_ACCOUNT]) {
-      delete values[DISCORD_TOKEN_ACCOUNT];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(token);
-  const values = store.get('values');
-  values[DISCORD_TOKEN_ACCOUNT] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve Discord bot token.
- */
-export async function getDiscordToken(): Promise<string | null> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, DISCORD_TOKEN_ACCOUNT);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[DISCORD_TOKEN_ACCOUNT];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, DISCORD_TOKEN_ACCOUNT, decrypted);
-      delete values[DISCORD_TOKEN_ACCOUNT];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete Discord bot token.
- */
-export async function deleteDiscordToken(): Promise<boolean> {
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, DISCORD_TOKEN_ACCOUNT);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (DISCORD_TOKEN_ACCOUNT in values) {
-    delete values[DISCORD_TOKEN_ACCOUNT];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Store Telegram bot token securely.
- */
-export async function storeTelegramToken(token: string): Promise<void> {
-  if (token === '') {
-    await deleteTelegramToken();
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, TELEGRAM_TOKEN_ACCOUNT, token);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[TELEGRAM_TOKEN_ACCOUNT]) {
-      delete values[TELEGRAM_TOKEN_ACCOUNT];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(token);
-  const values = store.get('values');
-  values[TELEGRAM_TOKEN_ACCOUNT] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve Telegram bot token.
- */
-export async function getTelegramToken(): Promise<string | null> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, TELEGRAM_TOKEN_ACCOUNT);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[TELEGRAM_TOKEN_ACCOUNT];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, TELEGRAM_TOKEN_ACCOUNT, decrypted);
-      delete values[TELEGRAM_TOKEN_ACCOUNT];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete Telegram bot token.
- */
-export async function deleteTelegramToken(): Promise<boolean> {
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, TELEGRAM_TOKEN_ACCOUNT);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (TELEGRAM_TOKEN_ACCOUNT in values) {
-    delete values[TELEGRAM_TOKEN_ACCOUNT];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Store voice wake access key securely.
- */
-export async function storeVoiceWakeAccessKey(accessKey: string): Promise<void> {
-  if (accessKey === '') {
-    await deleteVoiceWakeAccessKey();
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, VOICEWAKE_ACCESS_KEY_ACCOUNT, accessKey);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[VOICEWAKE_ACCESS_KEY_ACCOUNT]) {
-      delete values[VOICEWAKE_ACCESS_KEY_ACCOUNT];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(accessKey);
-  const values = store.get('values');
-  values[VOICEWAKE_ACCESS_KEY_ACCOUNT] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve voice wake access key.
- */
-export async function getVoiceWakeAccessKey(): Promise<string | null> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, VOICEWAKE_ACCESS_KEY_ACCOUNT);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[VOICEWAKE_ACCESS_KEY_ACCOUNT];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, VOICEWAKE_ACCESS_KEY_ACCOUNT, decrypted);
-      delete values[VOICEWAKE_ACCESS_KEY_ACCOUNT];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete voice wake access key.
- */
-export async function deleteVoiceWakeAccessKey(): Promise<boolean> {
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, VOICEWAKE_ACCESS_KEY_ACCOUNT);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (VOICEWAKE_ACCESS_KEY_ACCOUNT in values) {
-    delete values[VOICEWAKE_ACCESS_KEY_ACCOUNT];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Store gateway access token securely.
- */
-export async function storeGatewayToken(token: string): Promise<void> {
-  if (token === '') {
-    await deleteGatewayToken();
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, GATEWAY_TOKEN_ACCOUNT, token);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[GATEWAY_TOKEN_ACCOUNT]) {
-      delete values[GATEWAY_TOKEN_ACCOUNT];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(token);
-  const values = store.get('values');
-  values[GATEWAY_TOKEN_ACCOUNT] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve gateway access token.
- */
-export async function getGatewayToken(): Promise<string | null> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, GATEWAY_TOKEN_ACCOUNT);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[GATEWAY_TOKEN_ACCOUNT];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, GATEWAY_TOKEN_ACCOUNT, decrypted);
-      delete values[GATEWAY_TOKEN_ACCOUNT];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete gateway access token.
- */
-export async function deleteGatewayToken(): Promise<boolean> {
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, GATEWAY_TOKEN_ACCOUNT);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (GATEWAY_TOKEN_ACCOUNT in values) {
-    delete values[GATEWAY_TOKEN_ACCOUNT];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Store gateway password securely.
- */
-export async function storeGatewayPassword(password: string): Promise<void> {
-  if (password === '') {
-    await deleteGatewayPassword();
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, GATEWAY_PASSWORD_ACCOUNT, password);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[GATEWAY_PASSWORD_ACCOUNT]) {
-      delete values[GATEWAY_PASSWORD_ACCOUNT];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(password);
-  const values = store.get('values');
-  values[GATEWAY_PASSWORD_ACCOUNT] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve gateway password.
- */
-export async function getGatewayPassword(): Promise<string | null> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, GATEWAY_PASSWORD_ACCOUNT);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[GATEWAY_PASSWORD_ACCOUNT];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, GATEWAY_PASSWORD_ACCOUNT, decrypted);
-      delete values[GATEWAY_PASSWORD_ACCOUNT];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete gateway password.
- */
-export async function deleteGatewayPassword(): Promise<boolean> {
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, GATEWAY_PASSWORD_ACCOUNT);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (GATEWAY_PASSWORD_ACCOUNT in values) {
-    delete values[GATEWAY_PASSWORD_ACCOUNT];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-function getGatewayConnectorSecretAccount(connectorId: string): string {
-  return `${GATEWAY_CONNECTOR_SECRET_ACCOUNT_PREFIX}:${connectorId}:secret`;
-}
-
-/**
- * Store gateway connector shared secret securely.
- */
-export async function storeGatewayConnectorSecret(connectorId: string, secret: string): Promise<void> {
-  const account = getGatewayConnectorSecretAccount(connectorId);
-  if (secret === '') {
-    await deleteGatewayConnectorSecret(connectorId);
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, account, secret);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[account]) {
-      delete values[account];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(secret);
-  const values = store.get('values');
-  values[account] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve gateway connector shared secret.
- */
-export async function getGatewayConnectorSecret(connectorId: string): Promise<string | null> {
-  const account = getGatewayConnectorSecretAccount(connectorId);
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, account);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[account];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, account, decrypted);
-      delete values[account];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete gateway connector shared secret.
- */
-export async function deleteGatewayConnectorSecret(connectorId: string): Promise<boolean> {
-  const account = getGatewayConnectorSecretAccount(connectorId);
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, account);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (account in values) {
-    delete values[account];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Check whether a gateway connector secret exists.
- */
-export async function hasGatewayConnectorSecret(connectorId: string): Promise<boolean> {
-  const value = await getGatewayConnectorSecret(connectorId);
-  return Boolean(value && value.trim().length > 0);
-}
-
-function getAppConnectorSecretAccount(connectorId: string): string {
-  return `${APP_CONNECTOR_SECRET_ACCOUNT_PREFIX}:${connectorId}:secret`;
-}
-
-/**
- * Store app connector secret securely.
- */
-export async function storeAppConnectorSecret(connectorId: string, secret: string): Promise<void> {
-  const account = getAppConnectorSecretAccount(connectorId);
-  if (secret === '') {
-    await deleteAppConnectorSecret(connectorId);
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, account, secret);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[account]) {
-      delete values[account];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(secret);
-  const values = store.get('values');
-  values[account] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve app connector secret.
- */
-export async function getAppConnectorSecret(connectorId: string): Promise<string | null> {
-  const account = getAppConnectorSecretAccount(connectorId);
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, account);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[account];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, account, decrypted);
-      delete values[account];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete app connector secret.
- */
-export async function deleteAppConnectorSecret(connectorId: string): Promise<boolean> {
-  const account = getAppConnectorSecretAccount(connectorId);
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, account);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (account in values) {
-    delete values[account];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Check whether an app connector secret exists.
- */
-export async function hasAppConnectorSecret(connectorId: string): Promise<boolean> {
-  const value = await getAppConnectorSecret(connectorId);
-  return Boolean(value && value.trim().length > 0);
-}
-
-function getAppConnectorOAuthClientSecretAccount(connectorId: string): string {
-  return `${APP_CONNECTOR_OAUTH_CLIENT_SECRET_ACCOUNT_PREFIX}:${connectorId}:client-secret`;
-}
-
-/**
- * Store app connector OAuth client secret securely.
- */
-export async function storeAppConnectorOAuthClientSecret(connectorId: string, clientSecret: string): Promise<void> {
-  const account = getAppConnectorOAuthClientSecretAccount(connectorId);
-  if (clientSecret === '') {
-    await deleteAppConnectorOAuthClientSecret(connectorId);
-    return;
-  }
-  const keytar = await getKeytar();
-  if (keytar) {
-    await keytar.setPassword(KEYCHAIN_SERVICE, account, clientSecret);
-    const store = getSecureStore();
-    const values = store.get('values');
-    if (values[account]) {
-      delete values[account];
-      store.set('values', values);
-    }
-    return;
-  }
-
-  const store = getSecureStore();
-  const encrypted = encryptValue(clientSecret);
-  const values = store.get('values');
-  values[account] = encrypted;
-  store.set('values', values);
-}
-
-/**
- * Retrieve app connector OAuth client secret.
- */
-export async function getAppConnectorOAuthClientSecret(connectorId: string): Promise<string | null> {
-  const account = getAppConnectorOAuthClientSecretAccount(connectorId);
-  const keytar = await getKeytar();
-  if (keytar) {
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, account);
-    if (stored) {
-      return stored;
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const encrypted = values[account];
-  if (!encrypted) {
-    return null;
-  }
-  const decrypted = decryptValue(encrypted);
-  if (decrypted && keytar) {
-    try {
-      await keytar.setPassword(KEYCHAIN_SERVICE, account, decrypted);
-      delete values[account];
-      store.set('values', values);
-    } catch {
-      // Ignore migration failures
-    }
-  }
-  return decrypted;
-}
-
-/**
- * Delete app connector OAuth client secret.
- */
-export async function deleteAppConnectorOAuthClientSecret(connectorId: string): Promise<boolean> {
-  const account = getAppConnectorOAuthClientSecretAccount(connectorId);
-  const keytar = await getKeytar();
-  let removed = false;
-
-  if (keytar) {
-    removed = await keytar.deletePassword(KEYCHAIN_SERVICE, account);
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  if (account in values) {
-    delete values[account];
-    store.set('values', values);
-    removed = true;
-  }
-
-  return removed;
-}
-
-/**
- * Check whether an app connector OAuth client secret exists.
- */
-export async function hasAppConnectorOAuthClientSecret(connectorId: string): Promise<boolean> {
-  const value = await getAppConnectorOAuthClientSecret(connectorId);
-  return Boolean(value && value.trim().length > 0);
-}
-
-/**
- * Supported API key providers
- */
+const gatewayConnectorSecretAccount = (connectorId: string) => `gateway-connector:${connectorId}:secret`;
+const appConnectorSecretAccount = (connectorId: string) => `app-connector:${connectorId}:secret`;
+const appConnectorOAuthClientSecretAccount = (connectorId: string) => `app-connector-oauth-client:${connectorId}:client-secret`;
+
+const hasValue = (value: string | null) => Boolean(value && value.trim().length > 0);
+
+/** Store an API key securely. An empty string deletes it. */
+export const storeApiKey = (provider: string, apiKey: string) => setSecret(apiKeyAccount(provider), apiKey);
+/** Retrieve an API key. */
+export const getApiKey = (provider: string) => getSecret(apiKeyAccount(provider));
+/** Delete an API key. */
+export const deleteApiKey = (provider: string) => deleteSecret(apiKeyAccount(provider));
+
+export const storeDiscordToken = (token: string) => setSecret(DISCORD_TOKEN_ACCOUNT, token);
+export const getDiscordToken = () => getSecret(DISCORD_TOKEN_ACCOUNT);
+export const deleteDiscordToken = () => deleteSecret(DISCORD_TOKEN_ACCOUNT);
+
+export const storeTelegramToken = (token: string) => setSecret(TELEGRAM_TOKEN_ACCOUNT, token);
+export const getTelegramToken = () => getSecret(TELEGRAM_TOKEN_ACCOUNT);
+export const deleteTelegramToken = () => deleteSecret(TELEGRAM_TOKEN_ACCOUNT);
+
+export const storeVoiceWakeAccessKey = (accessKey: string) => setSecret(VOICEWAKE_ACCESS_KEY_ACCOUNT, accessKey);
+export const getVoiceWakeAccessKey = () => getSecret(VOICEWAKE_ACCESS_KEY_ACCOUNT);
+export const deleteVoiceWakeAccessKey = () => deleteSecret(VOICEWAKE_ACCESS_KEY_ACCOUNT);
+
+export const storeGatewayToken = (token: string) => setSecret(GATEWAY_TOKEN_ACCOUNT, token);
+export const getGatewayToken = () => getSecret(GATEWAY_TOKEN_ACCOUNT);
+export const deleteGatewayToken = () => deleteSecret(GATEWAY_TOKEN_ACCOUNT);
+
+export const storeGatewayPassword = (password: string) => setSecret(GATEWAY_PASSWORD_ACCOUNT, password);
+export const getGatewayPassword = () => getSecret(GATEWAY_PASSWORD_ACCOUNT);
+export const deleteGatewayPassword = () => deleteSecret(GATEWAY_PASSWORD_ACCOUNT);
+
+export const storeGatewayConnectorSecret = (connectorId: string, secret: string) =>
+  setSecret(gatewayConnectorSecretAccount(connectorId), secret);
+export const getGatewayConnectorSecret = (connectorId: string) => getSecret(gatewayConnectorSecretAccount(connectorId));
+export const deleteGatewayConnectorSecret = (connectorId: string) => deleteSecret(gatewayConnectorSecretAccount(connectorId));
+export const hasGatewayConnectorSecret = async (connectorId: string) => hasValue(await getGatewayConnectorSecret(connectorId));
+
+export const storeAppConnectorSecret = (connectorId: string, secret: string) =>
+  setSecret(appConnectorSecretAccount(connectorId), secret);
+export const getAppConnectorSecret = (connectorId: string) => getSecret(appConnectorSecretAccount(connectorId));
+export const deleteAppConnectorSecret = (connectorId: string) => deleteSecret(appConnectorSecretAccount(connectorId));
+export const hasAppConnectorSecret = async (connectorId: string) => hasValue(await getAppConnectorSecret(connectorId));
+
+export const storeAppConnectorOAuthClientSecret = (connectorId: string, clientSecret: string) =>
+  setSecret(appConnectorOAuthClientSecretAccount(connectorId), clientSecret);
+export const getAppConnectorOAuthClientSecret = (connectorId: string) =>
+  getSecret(appConnectorOAuthClientSecretAccount(connectorId));
+export const deleteAppConnectorOAuthClientSecret = (connectorId: string) =>
+  deleteSecret(appConnectorOAuthClientSecretAccount(connectorId));
+export const hasAppConnectorOAuthClientSecret = async (connectorId: string) =>
+  hasValue(await getAppConnectorOAuthClientSecret(connectorId));
+
+/** Supported API key providers */
 export type ApiKeyProvider = 'anthropic' | 'openai' | 'google' | 'xai' | 'custom';
 
-/**
- * Get all API keys for all providers
- */
+/** Get all API keys for all providers */
 export async function getAllApiKeys(): Promise<Record<ApiKeyProvider, string | null>> {
   const [anthropic, openai, google, xai, custom] = await Promise.all([
     getApiKey('anthropic'),
@@ -963,68 +311,26 @@ export async function getAllApiKeys(): Promise<Record<ApiKeyProvider, string | n
     getApiKey('xai'),
     getApiKey('custom'),
   ]);
-
   return { anthropic, openai, google, xai, custom };
 }
 
-/**
- * Check if any API key is stored
- */
+/** Check if any API key is stored */
 export async function hasAnyApiKey(): Promise<boolean> {
   const credentials = await listStoredCredentials();
-  return credentials.some((credential) => {
-    if (!credential.account.startsWith('apiKey:')) return false;
-    const key = credential.password || '';
-    return key.trim().length > 0;
-  });
+  return credentials.some((credential) => credential.account.startsWith('apiKey:') && hasValue(credential.password));
 }
 
-/**
- * List all stored credentials for this service
- * Returns key names with their (decrypted) values
- */
-export async function listStoredCredentials(): Promise<Array<{ account: string; password: string }>> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const creds = await keytar.findCredentials(KEYCHAIN_SERVICE);
-    if (creds.length > 0) {
-      return creds.map((cred) => ({
-        account: cred.account,
-        password: cred.password,
-      }));
-    }
-  }
-
-  const store = getSecureStore();
-  const values = store.get('values');
-  const credentials: Array<{ account: string; password: string }> = [];
-
-  for (const key of Object.keys(values)) {
-    const decrypted = decryptValue(values[key]);
-    if (decrypted) {
-      credentials.push({
-        account: key,
-        password: decrypted,
-      });
-    }
-  }
-
-  return credentials;
+/** List all stored credentials for this app (account names with their values). */
+export async function listStoredCredentials(): Promise<StoredCredential[]> {
+  const backend = await getBackend();
+  if (!backend) return [];
+  return backend.list();
 }
 
-/**
- * Clear all secure storage (used during fresh install cleanup)
- */
+/** Remove every secret this app stored (used by fresh-install cleanup). */
 export async function clearSecureStorage(): Promise<void> {
-  const keytar = await getKeytar();
-  if (keytar) {
-    const creds = await keytar.findCredentials(KEYCHAIN_SERVICE);
-    await Promise.all(
-      creds.map((cred) => keytar.deletePassword(KEYCHAIN_SERVICE, cred.account))
-    );
-  }
-
-  const store = getSecureStore();
-  store.clear();
-  _derivedKey = null; // Clear cached key
+  const backend = await getBackend();
+  if (!backend) return;
+  const credentials = await backend.list();
+  await Promise.all(credentials.map((credential) => backend.delete(credential.account)));
 }
