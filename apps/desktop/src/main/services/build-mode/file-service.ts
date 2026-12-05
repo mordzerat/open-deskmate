@@ -16,10 +16,8 @@ import type {
   BuildWorkspaceDiff,
   BuildWorkspaceFileContent,
 } from '@accomplish/shared';
+import { ensureDefaultAgentWorkspace, normalizeAgentWorkspaceId } from '../agent-workspace-default';
 
-const DEFAULT_AGENT_WORKSPACES_ROOT = process.platform === 'win32'
-  ? 'C:/agent-workspaces'
-  : path.join(os.homedir(), 'agent-workspaces');
 
 const SKIP_BASELINE_DIRS = new Set([
   '.git',
@@ -71,11 +69,7 @@ interface BaselineFileRecord {
 }
 
 export function resolveAgentWorkspaceRoot(agentId: string): string {
-  const normalizedAgentId = normalizeAgentId(agentId);
-  const resolvedRoot = path.resolve(DEFAULT_AGENT_WORKSPACES_ROOT, normalizedAgentId);
-
-  fs.mkdirSync(resolvedRoot, { recursive: true });
-  return resolvedRoot;
+  return ensureDefaultAgentWorkspace(agentId);
 }
 
 export function resolvePathInWorkspace(agentId: string, relativePath = '.'): string {
@@ -926,12 +920,7 @@ function isTransientTreeReadError(error: unknown): boolean {
 }
 
 function normalizeAgentId(agentId: string): string {
-  const normalized = String(agentId || 'main')
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return normalized || 'main';
+  return normalizeAgentWorkspaceId(agentId);
 }
 
 function normalizePath(input: string): string {

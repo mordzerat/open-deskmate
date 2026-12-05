@@ -7,6 +7,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Command, Search, Plus, X } from 'lucide-react';
 import { useTaskStore } from '@/stores/taskStore';
 import { getAccomplish } from '@/lib/accomplish';
+import { isModelSetupReady } from '@/lib/model-readiness';
 import { cn } from '@/lib/utils';
 import { springs } from '@/lib/animations';
 import TaskLauncherItem from './TaskLauncherItem';
@@ -156,11 +157,7 @@ export default function TaskLauncher() {
       // "New task" selected
       if (searchQuery.trim()) {
         // Start task with search query as prompt
-        const hasKey = await accomplish.hasAnyApiKey();
-        const selectedModel = await accomplish.getSelectedModel();
-        const hasOllamaConfigured = selectedModel?.provider === 'ollama';
-
-        if (!hasKey && !hasOllamaConfigured) {
+        if (!(await isModelSetupReady(accomplish))) {
           closeLauncher();
           navigate('/');
           return;

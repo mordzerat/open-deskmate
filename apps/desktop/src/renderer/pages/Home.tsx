@@ -10,6 +10,7 @@ import BuildRuntimeIndicator from '../components/layout/BuildRuntimeIndicator';
 import { useTaskStore } from '../stores/taskStore';
 import { useAgentStore } from '../stores/agentStore';
 import { getAccomplish } from '../lib/accomplish';
+import { isModelSetupReady } from '../lib/model-readiness';
 import { springs, staggerContainer, staggerItem } from '../lib/animations';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -311,20 +312,17 @@ export default function HomePage() {
     if (!prompt.trim() || isLoading) return false;
     setSubmitError(null);
 
-    // Check if user has any API key (Anthropic, OpenAI, Google, etc.) or Ollama configured before sending
-    let hasKey = false;
-    let hasOllamaConfigured = false;
+    // Check that a usable model is configured (API key, Ollama, or a keyless local server) before sending
+    let ready = false;
     try {
-      hasKey = await accomplish.hasAnyApiKey();
-      const selectedModel = await accomplish.getSelectedModel();
-      hasOllamaConfigured = selectedModel?.provider === 'ollama';
+      ready = await isModelSetupReady(accomplish);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Failed to check API key status.');
       setShowSettingsDialog(true);
       return false;
     }
 
-    if (!hasKey && !hasOllamaConfigured) {
+    if (!ready) {
       setShowSettingsDialog(true);
       return false;
     }
