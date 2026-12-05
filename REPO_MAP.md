@@ -38,6 +38,7 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | `apps/desktop/__tests__/` | Vitest unit and integration tests. |
 | `packages/shared/` | Shared TypeScript types used by main and renderer. |
 | `docs/` | Design and feature notes. |
+| `scripts/` | Repo-level scripts (this map's generator). |
 
 ## Key files
 
@@ -82,11 +83,12 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | [packages/shared/src/types/task.ts](packages/shared/src/types/task.ts) | 192 | Task and TaskConfig types. | `TaskStatus:5`, `TaskConfig:15`, `Task:63`, `TaskActivityKind:101`, `TaskActivityStatus:129`, `TaskActivityEvent:131`, `TaskAttachment:150`, `TaskMessage:156`, `TaskResult:167`, `TaskProgress:174`, `TaskUpdateEvent:183` |
 | [apps/desktop/scripts/postinstall.cjs](apps/desktop/scripts/postinstall.cjs) | 259 | Rebuilds native modules (node-pty, keytar) and installs skill deps. |  |
 | [apps/desktop/scripts/dev-clean.cjs](apps/desktop/scripts/dev-clean.cjs) | 18 | Cross-platform `pnpm dev` with CLEAN_START=1. |  |
-| [apps/desktop/scripts/opencode-smoke.cjs](apps/desktop/scripts/opencode-smoke.cjs) | 97 | Smoke test for the bundled OpenCode CLI. |  |
+| [apps/desktop/scripts/opencode-smoke.cjs](apps/desktop/scripts/opencode-smoke.cjs) | 106 | Smoke test for the bundled OpenCode CLI. |  |
 | [apps/desktop/scripts/download-nodejs.cjs](apps/desktop/scripts/download-nodejs.cjs) | 270 | Downloads the Node.js binaries bundled with the app. |  |
 | [apps/desktop/scripts/package.cjs](apps/desktop/scripts/package.cjs) | 216 | electron-builder wrapper used by the build scripts. |  |
 | [apps/desktop/e2e/playwright.config.ts](apps/desktop/e2e/playwright.config.ts) | 48 | Playwright projects and settings. |  |
 | [apps/desktop/e2e/fixtures/electron-app.ts](apps/desktop/e2e/fixtures/electron-app.ts) | 67 | Launches the built app per test with a temporary --user-data-dir. | `test:25` |
+| [scripts/repo-map.cjs](scripts/repo-map.cjs) | 284 | Generates this file. |  |
 
 ## Markdown files
 
