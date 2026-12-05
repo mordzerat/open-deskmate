@@ -8,6 +8,7 @@ import {
   isOpenCodeBundled,
   getBundledOpenCodeVersion,
 } from './cli-path';
+import { buildOpenCodeXdgEnv } from './xdg-env';
 import { getAllApiKeys, getApiKey } from '../store/secureStorage';
 import { getDebugMode } from '../store/appSettings';
 import { generateOpenCodeConfig, ACCOMPLISH_AGENT_NAME } from './config-generator';
@@ -823,13 +824,7 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
     };
-    const opencodeConfigHome = path.join(app.getPath('userData'), 'opencode-xdg');
-    try {
-      fs.mkdirSync(opencodeConfigHome, { recursive: true });
-      env.XDG_CONFIG_HOME = opencodeConfigHome;
-    } catch (error) {
-      console.warn('[OpenCode CLI] Failed to prepare app-scoped XDG_CONFIG_HOME:', error);
-    }
+    Object.assign(env, buildOpenCodeXdgEnv(app.getPath('userData')));
 
     if (app.isPackaged) {
       // Run the bundled CLI with Electron acting as Node (no system Node required).
@@ -1280,7 +1275,8 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     try {
       const { command, args: baseArgs } = getOpenCodeCliPath();
       const exportArgs = [...baseArgs, 'export', sessionId];
-      const env = { ...process.env };
+      // Same app-scoped XDG folders as the task run, so export reads the session database the task wrote.
+      const env: NodeJS.ProcessEnv = { ...process.env, ...buildOpenCodeXdgEnv(app.getPath('userData')) };
       if (this.currentConfigPath) {
         env.OPENCODE_CONFIG = this.currentConfigPath;
       }

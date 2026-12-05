@@ -48,7 +48,7 @@
     Pop $UninstDeleteAppDataPage
 
     !insertmacro MUI_HEADER_TEXT "Uninstall Options" "Choose whether to remove app data"
-    ${NSD_CreateLabel} 0u 0u 300u 30u "OpenDeskmate can remove settings, cache, and stored API keys."
+    ${NSD_CreateLabel} 0u 0u 300u 30u "OpenDeskmate can remove settings, tasks, cache (including the data folder in the install directory) and stored API keys."
     Pop $0
 
     ${NSD_CreateRadioButton} 0u 34u 300u 12u "&Keep app data"
@@ -106,5 +106,38 @@
         SetShellVarContext all
       ${EndIf}
     ${EndIf}
+  !macroend
+
+  ; Replaces electron-builder's default `RMDir /r $INSTDIR` so the portable data folder
+  ; ($INSTDIR\data, see src/main/portable-data.ts) survives updates and a "Keep app data" uninstall.
+  !macro customRemoveFiles
+    SetOutPath $TEMP
+    Push $R0
+    Push $R1
+    ClearErrors
+    FindFirst $R0 $R1 "$INSTDIR\*.*"
+    odm_remove_loop:
+      IfErrors odm_remove_done
+      StrCmp $R1 "." odm_remove_next
+      StrCmp $R1 ".." odm_remove_next
+      ${If} $R1 == "data"
+      ${AndIf} $UninstDeleteAppData != "1"
+        Goto odm_remove_next
+      ${EndIf}
+      IfFileExists "$INSTDIR\$R1\*.*" 0 odm_remove_file
+        RMDir /r "$INSTDIR\$R1"
+        Goto odm_remove_next
+      odm_remove_file:
+        Delete "$INSTDIR\$R1"
+    odm_remove_next:
+      ClearErrors
+      FindNext $R0 $R1
+      Goto odm_remove_loop
+    odm_remove_done:
+    FindClose $R0
+    Pop $R1
+    Pop $R0
+    ; Removes $INSTDIR only when it is empty (i.e. no kept data folder).
+    RMDir "$INSTDIR"
   !macroend
 !endif

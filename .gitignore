@@ -60,13 +60,13 @@ prisma/*.db-journal
 # Bundled Node.js binaries (downloaded via `pnpm -F @accomplish/desktop download:nodejs`)
 apps/desktop/resources/nodejs/
 
-# MD files to Inore
+# Local-only docs (agent instructions such as CLAUDE.md stay on each machine; see AGENTS.md)
 CLAUDE.md
 TESTING.md
 README_GITHUB.md
 
-# Claude Instructions
-CLAUDE.md
+# Local app data for `pnpm dev` (see apps/desktop/src/main/portable-data.ts)
+.dev-data/
 
 # ignore nul
 nul

@@ -1,3 +1,5 @@
+// Must stay the first import: it sets app.getPath('userData') before any other module reads it.
+import './portable-data';
 import { config } from 'dotenv';
 import { app, BrowserWindow, shell, ipcMain, nativeImage, Menu } from 'electron';
 import path from 'path';
@@ -70,8 +72,8 @@ if (process.env.CLEAN_START === '1') {
   } catch (err) {
     console.error('[Clean Mode] Failed to clear userData:', err);
   }
-  // Note: Secure storage (API keys, auth tokens) is stored in electron-store
-  // which lives in userData, so it gets cleared with the directory above
+  // Note: API keys and auth tokens live in the OS keychain, not in userData,
+  // so they survive a clean start. Remove them from Settings if needed.
 }
 
 // Set app name before anything else (affects deep link dialogs)
