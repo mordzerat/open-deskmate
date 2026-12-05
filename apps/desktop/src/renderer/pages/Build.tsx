@@ -2,6 +2,7 @@ import { preserveEquivalentSubagentRunReferences, preserveEquivalentSubagentTree
 import { AnswerActions, AnswerActionsProvider } from '../components/chat/AnswerActions';
 import { focusSceneBackground } from '../components/chat/FocusScene';
 import { useFocusSceneStore } from '../stores/focusSceneStore';
+import { useTaskStore } from '../stores/taskStore';
 import { getChatBackground, readChatBackgroundId } from '../lib/chat-backgrounds';
 import { AgentCharacterButton, AgentCharacterProvider } from '../components/agents/AgentCharacterCard';
 import { TaskJourney, AnswerHighlight } from '../components/chat/TaskJourney';
@@ -10593,6 +10594,8 @@ export default function BuildPage() {
     if (!window.confirm(`Delete session "${session.title}"? This cannot be undone.`)) return;
     try {
       await accomplish.deleteBuildTaskHistorySession({ sessionId: session.id });
+      // Its runs were removed from the main task list too; refresh the sidebar.
+      void useTaskStore.getState().loadTasks().catch(() => {});
       if (activeHistorySessionId === session.id) {
         setActiveHistorySessionId(null);
         setActiveHistoryRunTaskId(null);

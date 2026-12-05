@@ -805,6 +805,29 @@ describe('IPC Handlers Integration', () => {
       expect(deleteTask).toHaveBeenCalledWith(taskId);
     });
 
+    it('build-mode:history:delete also deletes the tasks of its runs', async () => {
+      const { createBuildTaskSession, updateBuildTaskSession, getBuildTaskSession } = await import(
+        '@main/store/buildTaskHistory'
+      );
+      const session = createBuildTaskSession({
+        agentId: 'main',
+        titleSourcePrompt: 'say hi',
+        goalPrompt: 'say hi',
+        workspaceRelativePath: '.',
+      });
+      updateBuildTaskSession({
+        sessionId: session.id,
+        activeRun: { id: 'run-1', taskId: 'task_build_run', status: 'failed', startedAt: new Date().toISOString() },
+      });
+
+      const result = await invokeHandler('build-mode:history:delete', { sessionId: session.id });
+
+      expect(result).toEqual({ ok: true });
+      expect(getBuildTaskSession(session.id)).toBeNull();
+      const { deleteTask } = await import('@main/store/taskHistory');
+      expect(deleteTask).toHaveBeenCalledWith('task_build_run');
+    });
+
     it('task:delete should cancel queued task before removing history', async () => {
       // Arrange
       const taskId = 'task_queued_delete';

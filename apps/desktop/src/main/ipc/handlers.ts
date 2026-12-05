@@ -2058,7 +2058,7 @@ export function registerIPCHandlers(): void {
   });
 
   // Task: Delete task from history
-  handle('task:delete', async (_event: IpcMainInvokeEvent, taskId: string) => {
+  const deleteTaskAndStop = async (taskId: string): Promise<void> => {
     markDesktopTaskIgnored(taskId);
     // Stop any queued or running task to prevent lingering events after deletion
     await stopAgentEngineTask(taskId, { interruptFirst: false });
@@ -2066,6 +2066,10 @@ export function registerIPCHandlers(): void {
     dropAndCleanupDesktopBatcher(taskId);
     // Delete from history immediately so UI updates fast
     deleteTask(taskId);
+  };
+
+  handle('task:delete', async (_event: IpcMainInvokeEvent, taskId: string) => {
+    await deleteTaskAndStop(taskId);
   });
 
   // Task: Clear all history
@@ -6354,7 +6358,19 @@ export function registerIPCHandlers(): void {
 
   handle('build-mode:history:delete', async (_event: IpcMainInvokeEvent, payload: BuildTaskSessionDeleteInput) => {
     const sessionId = sanitizeString(payload?.sessionId, 'sessionId', 128);
-    return deleteBuildTaskSession({ sessionId });
+    // Each Build run is also a task in the main task list; delete those too.
+    const taskIds = new Set(
+      (getBuildTaskSession(sessionId)?.runs ?? [])
+        .map((run) => run.taskId)
+        .filter((taskId): taskId is string => typeof taskId === 'string' && taskId.length > 0)
+    );
+    const result = deleteBuildTaskSession({ sessionId });
+    if (result.ok) {
+      for (const taskId of taskIds) {
+        await deleteTaskAndStop(taskId);
+      }
+    }
+    return result;
   });
 
   handle('subagents:policy', async (_event: IpcMainInvokeEvent, payload: { runId: string; maxCostUsd?: number; runTimeoutMs?: number; limitAction: 'notify' | 'stop' }) => {
