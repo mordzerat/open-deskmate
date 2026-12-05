@@ -44,6 +44,7 @@ OpenDeskmate keeps the local-first, agentic power of Openwork and OpenClaw, but 
 
 - **Runs locally** - Your files and secrets stay on your machine by default.
 - **Bring your own AI** - OpenAI, Anthropic, Google, xAI, Ollama, plus custom OpenAI-compatible providers/models.
+- **Live model lists & thinking levels** - Anthropic and local-server model lists refresh automatically (current Claude models such as Opus 5.5 / Sonnet 5.5 appear without an app update), and each model has a selectable thinking level with automatic fallback.
 - **Local model controls** - Use Ollama with capability levels and context limit overrides so small local models can stay lightweight while larger models can use more of the desktop/tool stack.
 - **Chat Mode + Build Mode** - Use fast task/chat flows or switch into a full workspace-oriented build surface with file tree, editor tabs, task history, runtime preview, screenshots, Changes & Git, runtime logs, and embedded terminal sessions.
 - **Prompt Navigator** - Jump through long Chat Mode and Build Mode conversations by user prompt using a right-side prompt rail and preview list.
@@ -158,6 +159,36 @@ OpenDeskmate includes a project-management layer for the work around the agent.
 This is the main difference from a normal agent harness: useful AI output can become tracked project work instead of disappearing into chat history.
 
 ---
+
+## Local Servers (Strata, LM Studio, llama.cpp)
+
+OpenDeskmate can use any OpenAI-compatible local server as a custom provider. Presets are included for
+Strata (`http://127.0.0.1:47831/v1`), LM Studio (`http://127.0.0.1:1234/v1`) and llama.cpp
+`llama-server` (`http://127.0.0.1:8080/v1`).
+
+1. Start the server, for example Strata, and check it answers: `curl http://127.0.0.1:47831/v1/models`.
+2. Open **Settings → Cloud Providers → Custom providers** and click the **Strata (local)** preset.
+   The URL is editable if your server runs elsewhere.
+3. Click **Fetch models** to read the model list from the server, then **Save**.
+4. Pick the model in **Cloud model**. The list keeps itself up to date at startup; use **Refresh now** after
+   loading a different model in the server.
+
+Strata does not need an API key by default. If yours does, tick "Requires API key" and save the key under
+API keys for the `strata` provider: keys are stored in the OS keychain and never written to config files
+in the repository.
+
+### Thinking level
+
+Each model has a **Thinking level** (Default, Off, Low, Medium, High, Max) under the model picker:
+
+- **Claude** — Opus 5.5, Sonnet 5.5 and Fable always think (no Off); the level sets the effort. Older
+  models use a thinking token budget.
+- **Local / OpenAI-compatible servers** — sent as `reasoning_effort` and the `enable_thinking`
+  chat-template switch (Qwen, DeepSeek and similar models).
+- **Default** sends nothing and lets the provider decide.
+
+If a provider rejects the selected level, the task is retried once without it and the level is paused for
+that model until you choose one again.
 
 ## Settings
 
