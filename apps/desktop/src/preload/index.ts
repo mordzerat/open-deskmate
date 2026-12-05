@@ -7,6 +7,7 @@
 
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
+  ThinkingLevel,
   AppConnectorExtensionConfig,
   AppConnectorExtensionConfigInput,
   AppConnectorExtensionState,
@@ -977,6 +978,16 @@ const accomplishAPI = {
     ipcRenderer.invoke('model:limits:get'),
   setModelContextLimitOverride: (payload: { fullId: string; contextWindowTokens: number | null }): Promise<unknown> =>
     ipcRenderer.invoke('model:limits:set', payload),
+  refreshModelProviders: (payload?: { providerIds?: string[] }): Promise<Array<{ providerId: string; ok: boolean; count: number; error?: string }>> =>
+    ipcRenderer.invoke('model-providers:refresh', payload),
+  getModelDiscoveryStatus: (): Promise<Record<string, { fetchedAt: number; count: number; error?: string }>> =>
+    ipcRenderer.invoke('model-providers:discovery:status'),
+  probeModelProvider: (payload: { providerId: string; baseUrl: string }): Promise<{ ok: boolean; models: ModelConfig[]; error?: string }> =>
+    ipcRenderer.invoke('model-providers:probe', payload),
+  getModelThinkingLevels: (): Promise<{ levels: Record<string, ThinkingLevel>; suppressed: string[] }> =>
+    ipcRenderer.invoke('model:thinking:get'),
+  setModelThinkingLevel: (payload: { fullId: string; level: ThinkingLevel }): Promise<{ fullId: string; level: ThinkingLevel }> =>
+    ipcRenderer.invoke('model:thinking:set', payload),
 
   // Multi-provider API keys
   getAllApiKeys: (): Promise<Record<string, { exists: boolean; prefix?: string }>> =>

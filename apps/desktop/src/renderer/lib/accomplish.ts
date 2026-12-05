@@ -6,6 +6,7 @@
  */
 
 import type {
+  ThinkingLevel,
   Task,
   TaskConfig,
   TaskUpdateEvent,
@@ -810,6 +811,11 @@ interface AccomplishAPI {
   deleteCustomModelProvider(providerId: string): Promise<{ ok: boolean }>;
   getModelLimitOverrides(): Promise<{ overrides: Record<string, { contextWindowTokens?: number }> }>;
   setModelContextLimitOverride(payload: { fullId: string; contextWindowTokens: number | null }): Promise<{ fullId: string; contextWindowTokens: number | null }>;
+  refreshModelProviders(payload?: { providerIds?: string[] }): Promise<Array<{ providerId: string; ok: boolean; count: number; error?: string }>>;
+  getModelDiscoveryStatus(): Promise<Record<string, { fetchedAt: number; count: number; error?: string }>>;
+  probeModelProvider(payload: { providerId: string; baseUrl: string }): Promise<{ ok: boolean; models: ModelConfig[]; error?: string }>;
+  getModelThinkingLevels(): Promise<{ levels: Record<string, ThinkingLevel>; suppressed: string[] }>;
+  setModelThinkingLevel(payload: { fullId: string; level: ThinkingLevel }): Promise<{ fullId: string; level: ThinkingLevel }>;
 
   // Ollama configuration
   testOllamaConnection(url: string): Promise<{

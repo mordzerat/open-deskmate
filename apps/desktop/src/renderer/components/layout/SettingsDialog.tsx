@@ -165,7 +165,14 @@ import type {
   ToolsetId,
   UsageProject,
 } from '@accomplish/shared';
-import { DEFAULT_PROVIDERS } from '@accomplish/shared';
+import {
+  DEFAULT_PROVIDERS,
+  LOCAL_SERVER_PRESETS,
+  THINKING_LEVEL_LABELS,
+  getThinkingCapabilities,
+  type LocalServerPreset,
+  type ThinkingLevel,
+} from '@accomplish/shared';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -1338,6 +1345,12 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
   const [selectedModel, setSelectedModel] = useState<SelectedModel | null>(null);
   const [agentSpeedMode, setAgentSpeedMode] = useState<'fast' | 'balanced' | 'deep'>('fast');
   const [agentSpeedModeSaving, setAgentSpeedModeSaving] = useState(false);
+  const [modelThinkingLevels, setModelThinkingLevels] = useState<Record<string, ThinkingLevel>>({});
+  const [suppressedThinkingModels, setSuppressedThinkingModels] = useState<string[]>([]);
+  const [thinkingStatusMessage, setThinkingStatusMessage] = useState<string | null>(null);
+  const [modelListRefreshing, setModelListRefreshing] = useState(false);
+  const [modelListRefreshStatus, setModelListRefreshStatus] = useState<string | null>(null);
+  const [customProviderProbing, setCustomProviderProbing] = useState(false);
   const [buildDiffEnforcementMode, setBuildDiffEnforcementMode] = useState<BuildDiffEnforcementMode>('preview-only');
   const [buildDiffEnforcementSaving, setBuildDiffEnforcementSaving] = useState(false);
   const [executionProfiles, setExecutionProfiles] = useState<ExecutionProfile[]>([]);
@@ -2832,6 +2845,16 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
       }
     };
 
+    const fetchThinkingLevels = async () => {
+      try {
+        const result = await accomplish.getModelThinkingLevels();
+        setModelThinkingLevels(result?.levels && typeof result.levels === 'object' ? result.levels : {});
+        setSuppressedThinkingModels(Array.isArray(result?.suppressed) ? result.suppressed : []);
+      } catch (err) {
+        console.error('Failed to fetch thinking levels:', err);
+      }
+    };
+
     const fetchApiKeyStatus = async () => {
       try {
         const status = await accomplish.getAllApiKeys();
@@ -3395,6 +3418,7 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
     fetchVersion();
     fetchPlatform();
     fetchModelProviders();
+    fetchThinkingLevels();
     fetchSelectedModel();
     fetchSkillAssistantModel();
     fetchApiKeyStatus();
@@ -4318,6 +4342,88 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
     }
   };
 
+  const handleThinkingLevelChange = async (fullId: string, level: ThinkingLevel) => {
+    const accomplish = getAccomplish();
+    const previous = modelThinkingLevels;
+    setModelThinkingLevels((prev) => {
+      const next = { ...prev };
+      if (level === 'default') delete next[fullId];
+      else next[fullId] = level;
+      return next;
+    });
+    setThinkingStatusMessage(null);
+    try {
+      await accomplish.setModelThinkingLevel({ fullId, level });
+      setSuppressedThinkingModels((prev) => prev.filter((entry) => entry !== fullId));
+      setThinkingStatusMessage(`Thinking level set to ${THINKING_LEVEL_LABELS[level]}. Applies to new tasks.`);
+    } catch (err) {
+      console.error('Failed to save thinking level:', err);
+      setModelThinkingLevels(previous);
+      setThinkingStatusMessage(err instanceof Error ? err.message : 'Unable to save thinking level.');
+    }
+  };
+
+  const handleRefreshModelLists = async () => {
+    const accomplish = getAccomplish();
+    setModelListRefreshing(true);
+    setModelListRefreshStatus(null);
+    try {
+      const results = await accomplish.refreshModelProviders();
+      await refreshProviderCatalog();
+      if (!Array.isArray(results) || results.length === 0) {
+        setModelListRefreshStatus('Nothing to refresh. Add an Anthropic API key or a local server provider first.');
+      } else {
+        setModelListRefreshStatus(
+          results
+            .map((entry) => (entry.ok
+              ? `${getProviderDisplayName(entry.providerId)}: ${entry.count} model${entry.count === 1 ? '' : 's'}`
+              : `${getProviderDisplayName(entry.providerId)}: ${entry.error || 'failed'}`))
+            .join(' · ')
+        );
+      }
+    } catch (err) {
+      setModelListRefreshStatus(err instanceof Error ? err.message : 'Unable to refresh model lists.');
+    } finally {
+      setModelListRefreshing(false);
+    }
+  };
+
+  const renderThinkingLevelSelector = (fullId: string | null | undefined) => {
+    if (!fullId) return null;
+    const slash = fullId.indexOf('/');
+    if (slash <= 0) return null;
+    const caps = getThinkingCapabilities(fullId.slice(0, slash), fullId.slice(slash + 1));
+    // Hidden for models without known thinking support.
+    if (!caps.supported) return null;
+    const stored = modelThinkingLevels[fullId] ?? 'default';
+    const value: ThinkingLevel = caps.levels.includes(stored) ? stored : 'default';
+    return (
+      <div className="mt-4 grid gap-1">
+        <label className="text-xs text-muted-foreground">
+          Thinking level
+          <InfoTip text="How much the model reasons before answering. Default lets the provider decide. If the provider rejects a level, the task is retried once without it." />
+        </label>
+        <select
+          data-testid="settings-thinking-select"
+          value={value}
+          onChange={(e) => void handleThinkingLevelChange(fullId, e.target.value as ThinkingLevel)}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        >
+          {caps.levels.map((level) => (
+            <option key={level} value={level}>{THINKING_LEVEL_LABELS[level]}</option>
+          ))}
+        </select>
+        {caps.note && <p className="text-[11px] text-muted-foreground">{caps.note}</p>}
+        {suppressedThinkingModels.includes(fullId) && (
+          <p className="text-[11px] text-warning">
+            The provider rejected this level earlier, so it is paused for this session. Pick a level again to retry.
+          </p>
+        )}
+        {thinkingStatusMessage && <p className="text-xs text-muted-foreground">{thinkingStatusMessage}</p>}
+      </div>
+    );
+  };
+
   const handleModelChange = async (fullId: string) => {
     const accomplish = getAccomplish();
     const allModels = modelProviders.flatMap((p) => p.models);
@@ -4741,6 +4847,68 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
       }
       return next;
     });
+  };
+
+  const applyLocalServerPreset = (preset: LocalServerPreset) => {
+    setCustomProviderError(null);
+    setCustomProviderId(preset.id);
+    setCustomProviderName(preset.name);
+    setCustomProviderBaseUrl(preset.baseUrl);
+    setCustomProviderRequiresApiKey(preset.requiresApiKey);
+    if (customProviderIdInputRef.current) customProviderIdInputRef.current.value = preset.id;
+    if (customProviderNameInputRef.current) customProviderNameInputRef.current.value = preset.name;
+    if (customProviderBaseUrlInputRef.current) customProviderBaseUrlInputRef.current.value = preset.baseUrl;
+    setCustomProviderStatus(`${preset.name} preset loaded. Click "Fetch models", then save.`);
+  };
+
+  const handleFetchCustomProviderModels = async () => {
+    const accomplish = getAccomplish();
+    const idInput = (customProviderIdInputRef.current?.value ?? customProviderId).trim().toLowerCase();
+    const baseUrl = (customProviderBaseUrlInputRef.current?.value ?? customProviderBaseUrl).trim();
+    const providerId = CUSTOM_PROVIDER_ID_RE.test(idInput) ? idInput : 'custom-probe';
+    setCustomProviderError(null);
+    setCustomProviderStatus(null);
+    if (!baseUrl) {
+      setCustomProviderError('Enter a base URL first.');
+      return;
+    }
+    setCustomProviderProbing(true);
+    try {
+      const result = await accomplish.probeModelProvider({ providerId, baseUrl });
+      if (!result?.ok) {
+        setCustomProviderError(`Could not list models at ${baseUrl}: ${result?.error || 'unknown error'}. Is the server running?`);
+        return;
+      }
+      if (result.models.length === 0) {
+        setCustomProviderStatus('The server responded but listed no models. Add model ids manually.');
+        return;
+      }
+      const currentText = customProviderModelsTextRef.current?.value ?? customProviderModelsText;
+      const existingIds = new Set(
+        currentText
+          .split(/\r?\n/g)
+          .map((line) => line.split('|')[0]?.trim())
+          .filter((id): id is string => Boolean(id))
+      );
+      const newLines = result.models
+        .filter((model) => !existingIds.has(model.id))
+        .map((model) => {
+          const displayName = (model.displayName || model.id).replace(/\|/g, '/');
+          return `${model.id}|${displayName}|${model.contextWindow ?? 128000}|4096|false`;
+        });
+      const next = [currentText.trim(), ...newLines].filter(Boolean).join('\n');
+      setCustomProviderModelsText(next);
+      if (customProviderModelsTextRef.current) customProviderModelsTextRef.current.value = next;
+      setCustomProviderStatus(
+        newLines.length > 0
+          ? `Found ${result.models.length} model${result.models.length === 1 ? '' : 's'}; added ${newLines.length} to the list.`
+          : `Found ${result.models.length} model${result.models.length === 1 ? '' : 's'}; all are already listed.`
+      );
+    } catch (err) {
+      setCustomProviderError(err instanceof Error ? err.message : 'Failed to fetch models.');
+    } finally {
+      setCustomProviderProbing(false);
+    }
   };
 
   const handleSaveCustomProvider = async () => {
@@ -11863,6 +12031,24 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
                       <option value="deep">Deep (best quality)</option>
                     </select>
                   </div>
+                  {selectedModel?.provider !== 'ollama' && renderThinkingLevelSelector(selectedModel?.model)}
+                  <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                    <div className="text-xs text-muted-foreground">
+                      Model lists refresh automatically from Anthropic and your local servers (e.g. Strata).
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="settings-refresh-model-lists"
+                      onClick={() => void handleRefreshModelLists()}
+                      disabled={modelListRefreshing}
+                      className="shrink-0 text-xs font-medium text-primary hover:underline disabled:opacity-60"
+                    >
+                      {modelListRefreshing ? 'Refreshing...' : 'Refresh now'}
+                    </button>
+                  </div>
+                  {modelListRefreshStatus && (
+                    <p className="mt-2 text-xs text-muted-foreground">{modelListRefreshStatus}</p>
+                  )}
                   {selectedModel
                     && selectedModel.provider !== 'ollama'
                     && remoteModelProviders.find((entry) => entry.id === selectedModel.provider)?.requiresApiKey
@@ -12081,6 +12267,7 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
                       </p>
                     </div>
                   )}
+                  {selectedModel?.provider === 'ollama' && renderThinkingLevelSelector(selectedModel.model)}
                 </>
               )}
             </div>
@@ -12498,6 +12685,32 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
                     Add OpenAI-compatible providers and models. Model format: one per line as
                     <code className="mx-1 rounded bg-muted px-1 py-0.5">id|display name|context window|max output|vision(true/false)</code>
                   </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Local server presets:</span>
+                  {LOCAL_SERVER_PRESETS.map((preset) => (
+                    <ButtonTip key={preset.id} text={`${preset.description} Default URL ${preset.baseUrl} (editable).`}>
+                      <button
+                        type="button"
+                        data-testid={`custom-provider-preset-${preset.id}`}
+                        onClick={() => applyLocalServerPreset(preset)}
+                        disabled={Boolean(editingCustomProviderId)}
+                        className="rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/70 disabled:opacity-60"
+                      >
+                        {preset.name}
+                      </button>
+                    </ButtonTip>
+                  ))}
+                  <button
+                    type="button"
+                    data-testid="custom-provider-fetch-models"
+                    onClick={() => void handleFetchCustomProviderModels()}
+                    disabled={customProviderProbing}
+                    className="rounded-md border border-border px-2 py-1 text-xs font-medium text-primary hover:underline disabled:opacity-60"
+                  >
+                    {customProviderProbing ? 'Fetching...' : 'Fetch models'}
+                  </button>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
