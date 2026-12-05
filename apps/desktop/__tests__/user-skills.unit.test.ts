@@ -1,15 +1,25 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+const createdTmpDirs: string[] = [];
+
 function tmpDir(prefix: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  createdTmpDirs.push(dir);
+  return dir;
 }
 
 describe('user-skills', () => {
   beforeEach(() => {
     vi.resetModules();
+  });
+
+  afterEach(() => {
+    for (const dir of createdTmpDirs.splice(0)) {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+    }
   });
 
   it('resolves skill automation mode with legacy boolean compatibility', async () => {
