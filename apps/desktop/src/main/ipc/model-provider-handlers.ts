@@ -1,6 +1,10 @@
 import type { ModelConfig, ProviderConfig } from "@accomplish/shared";
+import { getThinkingCapabilities, isThinkingLevel } from "@accomplish/shared";
+import { getModelThinkingLevels, setModelThinkingLevel } from "../store/appSettings";
+import { clearThinkingSuppression, listSuppressedThinkingModels } from "../services/thinking-runtime";
 import type { IpcMainInvokeEvent } from "electron";
 import { listModelProviders } from "../services/model-providers";
+import { clearDiscoveredModels, listDiscoveredModels, probeOpenAICompatibleModels, refreshDiscoveredModels } from "../services/model-discovery";
 import { sanitizeToolsetIds } from "../services/toolsets";
 import { deleteBuiltinProviderModel, deleteCustomModelProvider, listBuiltinProviderModelOverrides, listCustomModelProviders, upsertBuiltinProviderModel, upsertCustomModelProvider } from "../store/modelProviders";
 import { handle } from "./register-handler";
@@ -116,7 +120,7 @@ export function registerModelProviderHandlers(): void {
       };
     });
 
-    return upsertCustomModelProvider({
+    const saved = upsertCustomModelProvider({
       id: providerId,
       name,
       requiresApiKey,
@@ -124,12 +128,85 @@ export function registerModelProviderHandlers(): void {
       apiKeyEnvVar,
       models: sanitizedModels,
     });
+    // Pick up any extra models the server exposes; failures only affect the cached live list.
+    if (saved.baseUrl) {
+      void refreshDiscoveredModels({ providerIds: [providerId] }).catch(() => undefined);
+    }
+    return saved;
   });
 
 
   // Model providers: delete custom provider
   handle('model-providers:delete', async (_event: IpcMainInvokeEvent, providerId: string) => {
     const id = sanitizeProviderId(providerId, 'providerId');
-    return { ok: deleteCustomModelProvider(id) };
+    const ok = deleteCustomModelProvider(id);
+    if (ok) clearDiscoveredModels(id);
+    return { ok };
+  });
+
+
+  // Live model lists: refresh from Anthropic (if a key is stored) and from custom provider base URLs.
+  handle('model-providers:refresh', async (_event: IpcMainInvokeEvent, payload?: { providerIds?: string[] }) => {
+    const providerIds = Array.isArray(payload?.providerIds)
+      ? payload.providerIds.map((id, index) => sanitizeProviderId(id, `providerIds[${index}]`))
+      : undefined;
+    return refreshDiscoveredModels({ providerIds });
+  });
+
+
+  handle('model-providers:discovery:status', async () => {
+    const status: Record<string, { fetchedAt: number; count: number; error?: string }> = {};
+    for (const [providerId, entry] of Object.entries(listDiscoveredModels())) {
+      status[providerId] = {
+        fetchedAt: entry.fetchedAt,
+        count: Array.isArray(entry.models) ? entry.models.length : 0,
+        ...(entry.error ? { error: entry.error } : {}),
+      };
+    }
+    return status;
+  });
+
+
+  // Probe an OpenAI-compatible base URL (e.g. Strata) for its models before saving the provider.
+  handle('model-providers:probe', async (
+    _event: IpcMainInvokeEvent,
+    payload: { providerId: string; baseUrl: string }
+  ) => {
+    const providerId = sanitizeProviderId(payload?.providerId, 'providerId');
+    const baseUrl = sanitizeString(payload?.baseUrl, 'baseUrl', 1024);
+    return probeOpenAICompatibleModels(providerId, baseUrl);
+  });
+
+
+  // Thinking levels: per-model selection plus models whose thinking was auto-disabled this session.
+  handle('model:thinking:get', async () => {
+    return {
+      levels: getModelThinkingLevels(),
+      suppressed: listSuppressedThinkingModels(),
+    };
+  });
+
+
+  handle('model:thinking:set', async (
+    _event: IpcMainInvokeEvent,
+    payload: { fullId: string; level: string }
+  ) => {
+    const fullId = sanitizeString(payload?.fullId, 'fullId', 256);
+    const level = payload?.level;
+    if (!isThinkingLevel(level)) {
+      throw new Error('level must be one of default, off, low, medium, high, max');
+    }
+    const slash = fullId.indexOf('/');
+    if (slash <= 0) {
+      throw new Error('fullId must look like provider/model');
+    }
+    const caps = getThinkingCapabilities(fullId.slice(0, slash), fullId.slice(slash + 1));
+    if (level !== 'default' && !caps.levels.includes(level)) {
+      throw new Error(`Thinking level "${level}" is not available for ${fullId}`);
+    }
+    setModelThinkingLevel(fullId, level);
+    // A deliberate change means the user wants to try again.
+    clearThinkingSuppression(fullId);
+    return { fullId, level };
   });
 }

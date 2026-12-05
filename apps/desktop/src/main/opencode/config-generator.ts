@@ -10,6 +10,8 @@ import { getDebugMode, getOllamaConfig } from '../store/appSettings';
 import { listCustomModelProviders } from '../store/modelProviders';
 import { getPermissionPolicySettings } from '../permissions/policy-store';
 import { getApiKey } from '../store/secureStorage';
+import { mergeDiscoveredModels } from '../services/model-discovery';
+import { collectThinkingOptionsByProvider } from '../services/thinking-runtime';
 import { getAgentContext, resolveSelectedModelForAgent } from '../services/agent-context';
 import {
   buildDeferredToolDiscoveryPrompt,
@@ -559,14 +561,17 @@ interface McpServerConfig {
 }
 
 interface OllamaProviderModelConfig {
-  name: string;
+  name?: string;
   tools?: boolean;
+  /** Per-model provider options (used for thinking / reasoning levels). */
+  options?: Record<string, unknown>;
 }
 
 interface OpenCodeProviderConfig {
-  npm: string;
-  name: string;
-  options: {
+  /** Omitted for OpenCode's built-in providers (anthropic, openai, ...), which only get model overrides. */
+  npm?: string;
+  name?: string;
+  options?: {
     baseURL: string;
     apiKey?: string;
   };
@@ -1410,13 +1415,23 @@ export async function generateOpenCodeConfig(options?: {
   // Build dynamic provider configuration for OpenCode.
   let providerConfig: Record<string, OpenCodeProviderConfig> | undefined;
   const providerEntries: Record<string, OpenCodeProviderConfig> = {};
+  // Per-model thinking/reasoning options chosen in Settings (provider id -> model id -> options).
+  const thinkingOptionsByProvider = collectThinkingOptionsByProvider();
+  const withThinkingOptions = (
+    providerId: string,
+    modelId: string,
+    entry: OllamaProviderModelConfig
+  ): OllamaProviderModelConfig => {
+    const options = thinkingOptionsByProvider[providerId]?.[modelId];
+    return options ? { ...entry, options } : entry;
+  };
   if (ollamaConfig?.enabled && ollamaConfig.models && ollamaConfig.models.length > 0) {
     const ollamaModels: Record<string, OllamaProviderModelConfig> = {};
     for (const model of ollamaConfig.models) {
-      ollamaModels[model.id] = {
+      ollamaModels[model.id] = withThinkingOptions('ollama', model.id, {
         name: model.displayName,
         tools: ollamaToolMode === 'off' ? false : true,
-      };
+      });
     }
 
     providerEntries.ollama = {
@@ -1433,7 +1448,8 @@ export async function generateOpenCodeConfig(options?: {
   }
 
   // Custom model providers (OpenAI-compatible base URL providers).
-  const customProviders = listCustomModelProviders();
+  // Includes models discovered live from the provider's /v1/models endpoint (e.g. Strata).
+  const customProviders = listCustomModelProviders().map(mergeDiscoveredModels);
   for (const provider of customProviders) {
     if (!provider.baseUrl || !Array.isArray(provider.models) || provider.models.length === 0) {
       continue;
@@ -1445,10 +1461,10 @@ export async function generateOpenCodeConfig(options?: {
     const models: Record<string, OllamaProviderModelConfig> = {};
     for (const model of provider.models) {
       if (!model.id?.trim()) continue;
-      models[model.id.trim()] = {
+      models[model.id.trim()] = withThinkingOptions(provider.id, model.id.trim(), {
         name: model.displayName?.trim() || model.id.trim(),
         tools: true,
-      };
+      });
     }
     if (Object.keys(models).length === 0) {
       continue;
@@ -1463,6 +1479,17 @@ export async function generateOpenCodeConfig(options?: {
       },
       models,
     };
+  }
+
+  // Built-in OpenCode providers (anthropic, openai): only add per-model thinking overrides.
+  for (const builtinProviderId of ['anthropic', 'openai']) {
+    const modelOptions = thinkingOptionsByProvider[builtinProviderId];
+    if (!modelOptions || providerEntries[builtinProviderId]) continue;
+    const models: Record<string, OllamaProviderModelConfig> = {};
+    for (const [modelId, options] of Object.entries(modelOptions)) {
+      models[modelId] = { options };
+    }
+    providerEntries[builtinProviderId] = { models };
   }
 
   if (Object.keys(providerEntries).length > 0) {

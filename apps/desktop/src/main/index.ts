@@ -17,6 +17,7 @@ import { cleanupLegacyConnectorConfigStores } from './store/legacyConnectorConfi
 import { getLaunchAtLogin, getRunInBackground } from './store/appSettings';
 import { initBackground, setQuitting } from './background';
 import { initScheduler } from './services/scheduler';
+import { refreshDiscoveredModels } from './services/model-discovery';
 import { startWebhookServer } from './services/webhook-server';
 import { startGatewayConnectorRuntimes, stopGatewayConnectorRuntimes } from './services/gateway-connector-runtimes';
 import { startConnectorBridgeRuntime, stopConnectorBridgeRuntime } from './services/connector-bridge-runtime';
@@ -1001,6 +1002,10 @@ if (!gotTheLock) {
     }
     applyLaunchAtLogin(getLaunchAtLogin());
     initScheduler();
+    // Refresh live model lists (Anthropic + local servers such as Strata) in the background.
+    void refreshDiscoveredModels().catch((error: unknown) => {
+      console.warn('[Model Discovery] Startup refresh failed:', error instanceof Error ? error.message : error);
+    });
     // Start skills watcher early so skill edits are picked up across sessions.
     ensureUserSkillsWatcher({});
     nodeToolsApiServer = startNodeToolsApiServer();

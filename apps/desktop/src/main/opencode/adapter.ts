@@ -17,6 +17,8 @@ import path from 'path';
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'child_process';
 import { detectTaskComplexity, detectTaskNeedsBrowser, getRuntimeSpeedMode } from '../services/task-intent';
 import { resolveSelectedModelForTask } from '../services/agent-context';
+import { getThinkingOptionsForModel, suppressThinkingForModel } from '../services/thinking-runtime';
+import { isThinkingRejectionError } from '@accomplish/shared';
 import type {
   TaskConfig,
   Task,
@@ -213,6 +215,10 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
   private interruptForceKillTimer: NodeJS.Timeout | null = null;
   private isDisposed: boolean = false;
   private wasInterrupted: boolean = false;
+  /** Full model id passed to the CLI for the current run (e.g. anthropic/claude-opus-5-5). */
+  private currentModelFullId: string | null = null;
+  /** Set when the provider rejected the thinking parameters; the run is retried without them. */
+  private thinkingFallbackPending: boolean = false;
   private toolLoopGuard = new ToolLoopGuard();
   private toolLoopGuardTriggered: boolean = false;
   private seenToolLoopInvocationIds = new Set<string>();
@@ -262,6 +268,8 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     this.sawAssistantTextAfterLastToolFinish = false;
     this.sawAssistantText = false;
     this.wasInterrupted = false;
+    this.thinkingFallbackPending = false;
+    this.currentModelFullId = null;
     this.toolLoopGuard = new ToolLoopGuard();
     this.toolLoopGuardTriggered = false;
     this.seenToolLoopInvocationIds = new Set<string>();
@@ -976,6 +984,7 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
       ? selectedId
       : fallbackModelByMode[speedMode];
     args.push('--model', modelForCli);
+    this.currentModelFullId = modelForCli;
     if (selectedModel?.provider === 'ollama' && !config.sessionId) {
       const title = config.prompt
         .trim()
@@ -1220,6 +1229,11 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
 
       // Error event
       case 'error':
+        if (this.shouldRetryWithoutThinking(message.error)) {
+          // Defer to handleProcessExit, which restarts the task without thinking parameters.
+          this.thinkingFallbackPending = true;
+          break;
+        }
         this.hasCompleted = true;
         this.emit('complete', {
           status: 'error',
@@ -1388,8 +1402,28 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
       }
     }
 
-    // Only emit complete/error if we haven't already received a result message
-    if (!this.hasCompleted && !this.pendingComplete) {
+    let retryingWithoutThinking = false;
+    const thinkingFallbackModel = this.currentModelFullId;
+    const retryWithoutThinking =
+      !this.hasCompleted
+      && !this.pendingComplete
+      && !this.wasInterrupted
+      && this.currentConfig !== null
+      && thinkingFallbackModel !== null
+      && (
+        this.thinkingFallbackPending
+        || (code !== 0 && code !== null && this.shouldRetryWithoutThinking(this.rawOutputBuffer.slice(-4000)))
+      );
+
+    if (retryWithoutThinking && this.currentConfig && thinkingFallbackModel) {
+      // The provider rejected the thinking/reasoning parameters. Disable them for this model for
+      // the rest of the session and retry the same task once.
+      suppressThinkingForModel(thinkingFallbackModel);
+      console.warn('[OpenCode CLI] Provider rejected thinking parameters; retrying without them:', thinkingFallbackModel);
+      recoveryConfig = { ...this.currentConfig, thinkingFallbackAttempted: true };
+      retryingWithoutThinking = true;
+    } else if (!this.hasCompleted && !this.pendingComplete) {
+      // Only emit complete/error if we haven't already received a result message
       if (this.wasInterrupted) {
         // User interrupted the task - emit interrupted status so they can continue
         console.log('[OpenCode CLI] Task was interrupted by user');
@@ -1439,12 +1473,25 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     if (recoveryConfig) {
       this.emit('progress', {
         stage: 'setup',
-        message: 'The saved agent session returned no reply. Reconnecting with saved conversation context...',
+        message: retryingWithoutThinking
+          ? 'This model rejected the selected thinking level. Retrying without it (you can change it in Settings).'
+          : 'The saved agent session returned no reply. Reconnecting with saved conversation context...',
       });
       void this.startTask(recoveryConfig).catch((error: unknown) => {
         this.emit('error', error instanceof Error ? error : new Error(String(error)));
       });
     }
+  }
+
+  /**
+   * True when the error looks like a rejection of thinking/reasoning parameters that this app added,
+   * and the current run has not already been retried without them.
+   */
+  private shouldRetryWithoutThinking(errorText: unknown): boolean {
+    if (this.currentConfig?.thinkingFallbackAttempted) return false;
+    const fullId = this.currentModelFullId;
+    if (!fullId || !getThinkingOptionsForModel(fullId)) return false;
+    return isThinkingRejectionError(errorText);
   }
 
   private scheduleComplete(result: TaskResult): void {

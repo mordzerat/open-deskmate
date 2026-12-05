@@ -1,5 +1,6 @@
 import Store from 'electron-store';
-import type { SelectedModel, OllamaConfig, BuildDiffEnforcementMode } from '@accomplish/shared';
+import type { SelectedModel, OllamaConfig, BuildDiffEnforcementMode, ThinkingLevel } from '@accomplish/shared';
+import { isThinkingLevel } from '@accomplish/shared';
 
 /**
  * App settings schema
@@ -37,6 +38,8 @@ interface AppSettingsSchema {
   userSkillAssistantModel: SelectedModel | null;
   /** Build Mode diff enforcement behavior */
   buildDiffEnforcementMode: BuildDiffEnforcementMode;
+  /** Per-model thinking level keyed by full model id (e.g. "anthropic/claude-opus-5-5"). */
+  modelThinkingLevels: Record<string, ThinkingLevel>;
 }
 
 const appSettingsStore = new Store<AppSettingsSchema>({
@@ -61,6 +64,7 @@ const appSettingsStore = new Store<AppSettingsSchema>({
     agentSpeedMode: 'fast',
     userSkillAssistantModel: null,
     buildDiffEnforcementMode: 'preview-only',
+    modelThinkingLevels: {},
   },
 });
 
@@ -308,6 +312,39 @@ export function setBuildDiffEnforcementMode(mode: BuildDiffEnforcementMode): Bui
 }
 
 /**
+ * Get per-model thinking levels (only non-default entries are stored).
+ */
+export function getModelThinkingLevels(): Record<string, ThinkingLevel> {
+  const raw = appSettingsStore.get('modelThinkingLevels');
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Record<string, ThinkingLevel> = {};
+  for (const [fullId, level] of Object.entries(raw)) {
+    if (typeof fullId === 'string' && fullId && isThinkingLevel(level) && level !== 'default') {
+      result[fullId] = level;
+    }
+  }
+  return result;
+}
+
+/**
+ * Get the stored thinking level for a model (full id). Returns 'default' when unset.
+ */
+export function getModelThinkingLevel(fullId: string): ThinkingLevel {
+  return getModelThinkingLevels()[fullId] ?? 'default';
+}
+
+/**
+ * Set the thinking level for a model. 'default' removes the entry.
+ */
+export function setModelThinkingLevel(fullId: string, level: ThinkingLevel): ThinkingLevel {
+  const next = { ...getModelThinkingLevels() };
+  if (level === 'default') delete next[fullId];
+  else next[fullId] = level;
+  appSettingsStore.set('modelThinkingLevels', next);
+  return level;
+}
+
+/**
  * Get all app settings
  */
 export function getAppSettings(): AppSettingsSchema {
@@ -328,6 +365,7 @@ export function getAppSettings(): AppSettingsSchema {
     agentSpeedMode: getAgentSpeedMode(),
     userSkillAssistantModel: getUserSkillAssistantModel(),
     buildDiffEnforcementMode: getBuildDiffEnforcementMode(),
+    modelThinkingLevels: getModelThinkingLevels(),
   };
 }
 

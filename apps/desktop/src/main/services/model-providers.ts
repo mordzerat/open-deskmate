@@ -2,6 +2,7 @@ import { DEFAULT_PROVIDERS, type ProviderConfig } from '@accomplish/shared';
 import { getOllamaConfig } from '../store/appSettings';
 import { listBuiltinProviderModelOverrides, listCustomModelProviders } from '../store/modelProviders';
 import { getDefaultToolsetIdsForOllamaToolMode } from './toolsets';
+import { mergeDiscoveredModels } from './model-discovery';
 
 function mergeBuiltinProviderModelOverrides(provider: ProviderConfig): ProviderConfig {
   const overrides = listBuiltinProviderModelOverrides()[provider.id] ?? [];
@@ -19,7 +20,10 @@ function mergeBuiltinProviderModelOverrides(provider: ProviderConfig): ProviderC
 }
 
 export function listModelProviders(): ProviderConfig[] {
-  const builtinProviders = DEFAULT_PROVIDERS.map(mergeBuiltinProviderModelOverrides);
+  const builtinProviders = DEFAULT_PROVIDERS
+    .map(mergeBuiltinProviderModelOverrides)
+    // Live lists (Anthropic Models API) are merged on top of the built-in fallback entries.
+    .map((provider) => (provider.id === 'anthropic' ? mergeDiscoveredModels(provider) : provider));
   const ollamaConfig = getOllamaConfig();
   const ollamaToolsetIds = ollamaConfig?.toolsetIds ?? getDefaultToolsetIdsForOllamaToolMode(ollamaConfig?.toolMode);
   const ollamaProvider: ProviderConfig[] = ollamaConfig?.enabled
@@ -39,7 +43,7 @@ export function listModelProviders(): ProviderConfig[] {
         })),
       }]
     : [];
-  const custom = listCustomModelProviders();
+  const custom = listCustomModelProviders().map(mergeDiscoveredModels);
   return [...builtinProviders, ...ollamaProvider, ...custom];
 }
 
