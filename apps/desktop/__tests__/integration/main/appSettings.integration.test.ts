@@ -254,6 +254,9 @@ describe('appSettings Integration', () => {
         mobileNodesDisplayName: '',
         webhookBindMode: 'localhost',
         agentSpeedMode: 'fast',
+        userSkillAssistantModel: null,
+        buildDiffEnforcementMode: 'preview-only',
+        modelThinkingLevels: {},
       });
     });
 
@@ -318,6 +321,9 @@ describe('appSettings Integration', () => {
         mobileNodesDisplayName: '',
         webhookBindMode: 'localhost',
         agentSpeedMode: 'fast',
+        userSkillAssistantModel: null,
+        buildDiffEnforcementMode: 'preview-only',
+        modelThinkingLevels: {},
       });
     });
 
