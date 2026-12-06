@@ -4718,6 +4718,16 @@ export default function BuildPage() {
       });
     }
   }, []);
+  // Single writer for "reveal everything": un-hides every section AND clears
+  // its hidden-lock. The toolbar buttons used to set raw booleans and bypassed
+  // lock clearing, which could leave a click a no-op for locked sections.
+  const showAllBuildSections = useCallback(() => {
+    setBuildSectionHidden('workspace', false);
+    setBuildSectionHidden('runtimePreview', false);
+    setBuildSectionHidden('terminal', false);
+    setBuildSectionHidden('runtimeLogs', false);
+    setBuildSectionHidden('diff', false);
+  }, [setBuildSectionHidden]);
   const toggleHiddenSectionLock = useCallback((section: BuildSectionKey) => {
     const isLocked = Boolean(hiddenSectionLocks[section]);
     if (!isLocked) {
@@ -12320,7 +12330,7 @@ export default function BuildPage() {
           </Button>
         </BuildTooltip>
         <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" onClick={() => {
-              setTerminalSectionHidden(false); setRuntimeLogsSectionHidden(false); setDiffSectionHidden(false);
+              showAllBuildSections();
             }}>Show tools</Button>
             <Popover open={sectionsDropdownOpen} onOpenChange={setSectionsDropdownOpen}>
           <BuildTooltip
@@ -14202,7 +14212,7 @@ export default function BuildPage() {
               </Button>
             </BuildTooltip>
             <Button size="sm" variant="outline" className="h-8 gap-1 px-2 text-xs" onClick={() => {
-              setTerminalSectionHidden(false); setRuntimeLogsSectionHidden(false); setDiffSectionHidden(false);
+              showAllBuildSections();
             }}>Show tools</Button>
             <Popover open={sectionsDropdownOpen} onOpenChange={setSectionsDropdownOpen}>
               <BuildTooltip
