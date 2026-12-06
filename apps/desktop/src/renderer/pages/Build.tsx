@@ -213,6 +213,7 @@ import {
   type BuildSectionKey,
   type BuildHiddenSectionLocks,
 } from '../components/build/useBuildSections';
+import { useBuildHistory } from '../components/build/useBuildHistory';
 
 type RuntimeScreenshotSelection = {
   startX: number;
@@ -4117,11 +4118,7 @@ export default function BuildPage() {
   const [goalPrompt, setGoalPrompt] = useState('');
   const [promptAttachedFiles, setPromptAttachedFiles] = useState<string[]>([]);
   const [contextStats, setContextStats] = useState<ContextWindowEstimateResponse | null>(null);
-  const [historyQuery, setHistoryQuery] = useState('');
-  const [historyArchivedOnly, setHistoryArchivedOnly] = useState(false);
   const [historyDropdownOpen, setHistoryDropdownOpen] = useState(false);
-  const [historyBusy, setHistoryBusy] = useState(false);
-  const [historySessions, setHistorySessions] = useState<BuildTaskSessionListItem[]>([]);
   const [activeHistorySessionId, setActiveHistorySessionId] = useState<string | null>(null);
   const [activeHistoryRunTaskId, setActiveHistoryRunTaskId] = useState<string | null>(null);
   const [activeHistorySessionToken, setActiveHistorySessionToken] = useState<string | null>(null);
@@ -5281,6 +5278,18 @@ export default function BuildPage() {
     [activeEnvProfile]
   );
 
+  const {
+    historyQuery,
+    setHistoryQuery,
+    historyArchivedOnly,
+    setHistoryArchivedOnly,
+    historyBusy,
+    historySessions,
+    setHistorySessions,
+    visibleHistorySessions,
+    refreshHistorySessions,
+  } = useBuildHistory({ accomplish, activeAgentId, onError: setError });
+
   const activeHistorySession = useMemo(
     () => historySessions.find((entry) => entry.id === activeHistorySessionId) || null,
     [activeHistorySessionId, historySessions]
@@ -5297,36 +5306,6 @@ export default function BuildPage() {
       Boolean(projectId) && usageProjects.some((project) => project.id === projectId)
     )) || '';
   }, [activeHistorySession?.usageProjectId, selectedBuildProjectId, selectedPreset?.usageProjectId, usageProjects]);
-
-  const refreshHistorySessions = useCallback(async (query?: string) => {
-    if (!activeAgentId) return;
-    setHistoryBusy(true);
-    try {
-      const result = await accomplish.listBuildTaskHistorySessions({
-        agentId: activeAgentId,
-        query: (query ?? historyQuery) || undefined,
-        includeArchived: true,
-        limit: 80,
-      });
-      setHistorySessions(result.sessions || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setHistoryBusy(false);
-    }
-  }, [accomplish, activeAgentId, historyQuery]);
-
-  // Task-lifecycle contract: refresh the history list live when any task completes,
-  // instead of relying on page-local polling alone.
-  useEffect(() => {
-    if (!activeAgentId) return;
-    const unsubscribe = accomplish.onTaskUpdate((event) => {
-      if (event?.type === 'complete') {
-        void refreshHistorySessions();
-      }
-    });
-    return unsubscribe;
-  }, [accomplish, activeAgentId, refreshHistorySessions]);
 
   const assignBuildUsageProject = useCallback(async (projectId: string | null) => {
     setSelectedUsageProject('build', projectId);
@@ -6218,11 +6197,7 @@ export default function BuildPage() {
     };
   }, [restoreHistorySession]);
 
-  const visibleHistorySessions = useMemo(() => (
-    historyArchivedOnly
-      ? historySessions.filter((session) => session.lifecycleStatus === 'archived')
-      : historySessions
-  ), [historyArchivedOnly, historySessions]);
+
 
   const refreshPresets = useCallback(async (preferredPresetId?: string | null) => {
     if (!activeAgentId) return;
@@ -6692,19 +6667,7 @@ export default function BuildPage() {
       }
     })();
 
-    void accomplish.listBuildTaskHistorySessions({
-      agentId: activeAgentId,
-      includeArchived: true,
-      limit: 80,
-    })
-      .then((result) => {
-        if (cancelled) return;
-        setHistorySessions(result.sessions || []);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
-      });
+
     void accomplish.getBuildWorkspaceRoot({ agentId: activeAgentId })
       .then((result) => {
         if (cancelled) return;
