@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Generates REPO_MAP.md: where things are, what each Markdown file is for, and what is on which line.
+ * Generates REPO_MAP.md and REPO_MAP.json: where things are, what each Markdown file is for, what is on
+ * which line, and the machine-readable function inventory that the SPS tooling consumes (SPS_STANDARD.md).
  *
- *   pnpm repo-map            # rewrite REPO_MAP.md
- *   pnpm repo-map --check    # exit 1 if REPO_MAP.md is out of date
+ *   pnpm repo-map            # rewrite REPO_MAP.md and REPO_MAP.json
+ *   pnpm repo-map --check    # exit 1 if either file is out of date
  *
  * Only git-tracked files are listed. Output is deterministic (no timestamps), so it only changes when the
  * repo does. Descriptions of key files live in KEY_FILES below; Markdown descriptions come from each file.
@@ -11,9 +12,11 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const inventory = require('./lib/function-inventory.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUTPUT = 'REPO_MAP.md';
+const JSON_OUTPUT = 'REPO_MAP.json';
 
 // ---------------------------------------------------------------------------------------------------------
 // Curated descriptions (paths relative to the repo root)
@@ -37,7 +40,7 @@ const DIRECTORIES = [
   ['apps/desktop/__tests__/', 'Vitest unit and integration tests.'],
   ['packages/shared/', 'Shared TypeScript types used by main and renderer.'],
   ['docs/', 'Design and feature notes.'],
-  ['scripts/', 'Repo-level scripts (this map\'s generator).'],
+  ['scripts/', 'Repo-level scripts: the repo map generator, the SPS validator and the shared function inventory.'],
 ];
 
 const KEY_FILES = [
@@ -86,7 +89,10 @@ const KEY_FILES = [
   ['apps/desktop/scripts/package.cjs', 'electron-builder wrapper used by the build scripts.'],
   ['apps/desktop/e2e/playwright.config.ts', 'Playwright projects and settings.'],
   ['apps/desktop/e2e/fixtures/electron-app.ts', 'Launches the built app per test with a temporary --user-data-dir.'],
-  ['scripts/repo-map.cjs', 'Generates this file.'],
+  ['scripts/repo-map.cjs', 'Generates this file and REPO_MAP.json.'],
+  ['scripts/sps-validate.cjs', 'SPS structural validator: Mode A (changed functions) and Mode B (full repo), with baseline and JSON report support.'],
+  ['scripts/lib/function-inventory.cjs', 'Shared AST function inventory behind the SPS validator and REPO_MAP.json.'],
+  ['REPO_MAP.json', 'Machine-readable repo map: every in-scope function with line spans and SPS tag facts (consumed by tools and agents).'],
 ];
 
 const DOC_ROLES = {
@@ -95,6 +101,7 @@ const DOC_ROLES = {
   'CONTRIBUTING.md': 'How to contribute.',
   'WINDOWS_PORT_CHANGES.md': 'Changelog of the Windows port.',
   'REPO_MAP.md': 'This file.',
+  'SPS_STANDARD.md': 'Structured Programming Specification standard: required and conditional SPS tags, agent rules, validator modes and the machine-readable function inventory.',
 };
 
 // ---------------------------------------------------------------------------------------------------------
@@ -102,6 +109,7 @@ const DOC_ROLES = {
 const git = (args) => execSync(`git ${args}`, { cwd: ROOT, encoding: 'utf8' });
 const tracked = new Set(git('ls-files').split(/\r?\n/).filter(Boolean));
 tracked.add(OUTPUT);
+tracked.add(JSON_OUTPUT);
 const readText = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const link = (rel, line) => `[${rel}${line ? `:${line}` : ''}](${encodeURI(rel)}${line ? `#L${line}` : ''})`;
 const esc = (s) => s.replace(/\|/g, '\\|');
@@ -268,16 +276,70 @@ function build() {
   return out.join('\n');
 }
 
-const content = build();
+/**
+ * @sps
+ * @what Builds the machine-readable repo map object: every in-scope file with its line count and its function inventory (name, kind, span, exported flag, parameter names and SPS tag facts), plus corpus statistics. Uses the same extraction module as the SPS validator, so tools and agents consume one shared inventory.
+ * @params root - absolute repo root.
+ * @sideEffects Reads all in-scope files and spawns git to list them.
+ * @returns A plain JSON-serializable object `{ version, generator, standard, scope, statistics, files }` with files sorted by path and each file's functions sorted by line.
+ * @invariants The output is deterministic for a given working tree (no timestamps), so `--check` can compare it byte for byte.
+ */
+function machineReadableMap(root) {
+  const filesWithFunctions = new Map();
+  const entries = inventory.buildInventory(root);
+  for (const entry of entries) {
+    if (!filesWithFunctions.has(entry.file)) filesWithFunctions.set(entry.file, []);
+    filesWithFunctions.get(entry.file).push({
+      name: entry.name,
+      kind: entry.kind,
+      line: entry.line,
+      endLine: entry.endLine,
+      exported: entry.exported,
+      params: entry.params,
+      sps: entry.sps.present,
+      spsTags: Object.keys(entry.sps.tags).sort(),
+    });
+  }
+  const files = inventory.listInScopeFiles(root).map((rel) => ({
+    path: rel,
+    lines: lineCount(rel),
+    functions: filesWithFunctions.get(rel) || [],
+  }));
+  return {
+    version: 1,
+    generator: 'scripts/repo-map.cjs',
+    standard: 'SPS_STANDARD.md',
+    scope: 'apps/desktop/src, packages/<package>/src, scripts, apps/desktop/scripts (TypeScript/JavaScript; tests and build output excluded)',
+    statistics: {
+      files: files.length,
+      functions: entries.length,
+      functionsWithSps: entries.filter((entry) => entry.sps.present).length,
+    },
+    files,
+  };
+}
+
+const jsonContent = `${JSON.stringify(machineReadableMap(ROOT), null, 2)}\n`;
 const target = path.join(ROOT, OUTPUT);
+const jsonTarget = path.join(ROOT, JSON_OUTPUT);
 if (process.argv.includes('--check')) {
+  const content = build();
   const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : '';
   if (current !== content) {
     console.error(`${OUTPUT} is out of date. Run: pnpm repo-map`);
     process.exit(1);
   }
-  console.log(`${OUTPUT} is up to date.`);
+  const currentJson = fs.existsSync(jsonTarget) ? fs.readFileSync(jsonTarget, 'utf8').replace(/\r\n/g, '\n') : '';
+  if (currentJson !== jsonContent) {
+    console.error(`${JSON_OUTPUT} is out of date. Run: pnpm repo-map`);
+    process.exit(1);
+  }
+  console.log(`${OUTPUT} and ${JSON_OUTPUT} are up to date.`);
 } else {
-  fs.writeFileSync(target, content);
-  console.log(`Wrote ${OUTPUT}`);
+  // Write the JSON first: build() lists REPO_MAP.json in the key-files table
+  // only when the file already exists on disk, so the markdown map must be
+  // generated after the JSON exists, or the pair would be inconsistent.
+  fs.writeFileSync(jsonTarget, jsonContent);
+  fs.writeFileSync(target, build());
+  console.log(`Wrote ${OUTPUT} and ${JSON_OUTPUT}`);
 }

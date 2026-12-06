@@ -20,7 +20,9 @@ pnpm build:desktop                    # Build the Windows desktop app (installer
 pnpm lint                             # TypeScript checks
 pnpm typecheck                        # Type validation
 pnpm clean                            # Clean build outputs and node_modules
-pnpm repo-map                         # Regenerate REPO_MAP.md
+pnpm repo-map                         # Regenerate REPO_MAP.md and REPO_MAP.json
+pnpm sps                              # SPS validation: changed and new functions only (Mode A)
+pnpm sps:full                         # SPS validation: whole repository (Mode B)
 pnpm -F @accomplish/desktop test      # Unit + integration tests (Vitest)
 pnpm -F @accomplish/desktop test:e2e  # Playwright E2E tests (needs a prior build)
 pnpm -F @accomplish/desktop opencode:smoke  # Smoke-test the bundled OpenCode CLI (see the script for env vars)
@@ -192,6 +194,24 @@ environment: {
 - OpenCode CLI permissions are bridged to the UI via IPC `permission:request` / `permission:respond`
 - Task output streams through `task:update` and `task:progress` IPC events
 
+## SPS (Structured Programming Specification)
+
+Every in-scope function, method and callable declaration carries an SPS
+specification: a JSDoc block with `@sps`, `@what`, `@params` (one entry per
+parameter) and `@sideEffects`, plus conditional `@returns`, `@pre`, `@post`,
+`@throws` and `@invariants` where applicable. The full standard — required
+tags, scope rules, agent rules and validator details — lives in
+[SPS_STANDARD.md](SPS_STANDARD.md).
+
+- Review a function's SPS before implementing or modifying it; when its
+  behavior or contract changes, update the spec in the same edit.
+- Run `pnpm sps` (Mode A: changed and new functions) before reporting a task
+  complete. CI gates pull requests on it; `pnpm sps:full` (Mode B) reports
+  whole-repo debt and supports a committed baseline for new-debt gating.
+- `REPO_MAP.json` is the machine-readable function inventory (same extraction
+  module as the validator, `scripts/lib/function-inventory.cjs`); regenerate it
+  with `pnpm repo-map`.
+
 ## Repository Rules
 
 - Never commit credentials, API keys, tokens, `.env` files, keychain data, or personal paths and usernames. Before committing, scan `git diff --cached` for `sk-`, `sk-ant-`, `Bearer`, `api_key` and `token=`.
@@ -199,4 +219,5 @@ environment: {
 - Don't hardcode owner-specific values. Local server presets (Strata, LM Studio, llama.cpp) only provide editable default URLs.
 - Don't break the existing Anthropic, OpenAI, Google, xAI or Ollama paths.
 - Work on feature branches and open PRs. PR titles must follow conventional commits (`feat:`, `fix:`, `chore:`, ...); CI checks them.
-- When you add, move or rename docs or key files, run `pnpm repo-map` and commit the updated `REPO_MAP.md`.
+- When you add, move or rename docs or key files, run `pnpm repo-map` and commit the updated `REPO_MAP.md` and `REPO_MAP.json`.
+- New or modified functions must satisfy `SPS_STANDARD.md`; run `pnpm sps` (Mode A) before reporting a task complete.
