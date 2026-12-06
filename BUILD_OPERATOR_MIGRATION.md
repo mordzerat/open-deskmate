@@ -1,7 +1,7 @@
 # Build Operator Migration Log
 
 Strangler migration of the Build Operator surface (`apps/desktop/src/renderer/pages/Build.tsx`,
-~17.7k lines) started 2026-12-06. Goal: make future defects easier to prevent,
+~17k lines) started 2026-12-06. Goal: make future defects easier to prevent,
 reproduce and fix by giving every defect class a single owner, and shrink the
 god-component incrementally without a rewrite.
 
@@ -33,25 +33,42 @@ god-component incrementally without a rewrite.
 | (PR #2) | Stale E2E suite rewritten against the current UI (home/settings/execution) |
 | `e041f1c` | Phase 4 step 1: `useBuildSections` hook (single owner of visibility + locks) |
 | `ee5aecf` | Phase 4 step 2: `useBuildHistory` hook (single owner of the history list) |
-| (this branch) | Phase 4 step 3: `useBuildTerminals` hook (terminal snapshot, pane ids, ensure-on-visible, polling, tab actions) |
+| (PR #4, `cc9a0f7`) | Phase 4 step 3: `useBuildTerminals` hook (terminal snapshot, pane ids, ensure-on-visible, polling, tab actions) |
+| `efab23f` | Phase 4 step 3.5: runtime screenshot annotation core (565 lines, pure move) extracted to `lib/build-runtime-screenshot.ts` |
+| `37c44b4` | First renderer seam tests: 28 tests for `useBuildSections` (jsdom unit project) |
+| (main, `a5c923d`) | SPS standard + structural validator + machine-readable `REPO_MAP.json` (see `SPS_STANDARD.md`); wave code is now spec-gated by `pnpm sps` |
 
 ## Verification
 
-- E2E: 29/29 green (was 19 failed / 10 passed before the rewrite).
+- E2E: 29/29 green at step 3 (was 19 failed / 10 passed before the rewrite).
+  Wave commits after step 3 are typecheck-clean; the full E2E suite is re-run
+  as one gate before the wave merges into main (CI's mac E2E job is currently
+  red on a pre-existing Node-binary checksum mismatch, unrelated to this work).
 - Unit: no new failures vs baseline (57 failed / 1267 passed / 12 skipped;
   baseline 58/1266/12 — pre-existing frontend harness noise).
-- Typecheck clean at every gate.
+- Typecheck clean at every gate; `pnpm sps` (Mode A) clean for every wave
+  function from `efab23f` onward (screenshot module retrofitted in the wave).
 
-## Follow-up wave (not yet done)
+## Follow-up wave (in progress)
 
-- **Steps 4-5:** extract presentation modules (BuildToolbar, BuildHistoryDropdown,
-  BuildTerminalSection, BuildRuntimeLogsSection, BuildDiffSection,
-  BuildWorkspacePanel) and the task-runner/view-persistence hooks; shrink
-  Build.tsx toward a composition root.
-- **Seam tests:** unit tests per extracted hook.
+- **In flight:** diff cluster extraction (diff viewers + row/parsing helpers →
+  `lib/build-diff.ts` + `components/build/Build*DiffViewer.tsx`); SPS specs for
+  the screenshot module.
+- **Steps 4-5 (remaining):** in-page JSX sections (BuildToolbar,
+  BuildHistoryDropdown, BuildTerminalSection, BuildRuntimeLogsSection,
+  BuildDiffSection shell, BuildWorkspacePanel) and the task-runner /
+  view-persistence hooks; shrink Build.tsx toward a composition root.
+- **Seam tests:** `useBuildSections` done (28 tests); `useBuildHistory` and
+  `useBuildTerminals` pending; pure-module tests ride along with each
+  extraction.
 - **SettingsDialog.tsx:** same god-component disease; deferred to a later wave.
 
 ## Standing rules
 
-- Each step gated by: typecheck, Build Operator specs, full E2E.
+- Each step gated by: typecheck, Build Operator specs, full E2E (batched gate
+  before merging the wave into main).
+- New or modified functions must satisfy `SPS_STANDARD.md`; run `pnpm sps`
+  before reporting a step complete.
+- Workflow (owner instruction, 2026-12-06): land work by merging into `main`
+  directly — no pull requests.
 - Preserve over replace; stop and report when evidence contradicts the plan.
