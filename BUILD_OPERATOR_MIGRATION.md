@@ -33,6 +33,7 @@ god-component incrementally without a rewrite.
 | (PR #2) | Stale E2E suite rewritten against the current UI (home/settings/execution) |
 | `e041f1c` | Phase 4 step 1: `useBuildSections` hook (single owner of visibility + locks) |
 | `ee5aecf` | Phase 4 step 2: `useBuildHistory` hook (single owner of the history list) |
+| (this branch) | Phase 4 step 3: `useBuildTerminals` hook (terminal snapshot, pane ids, ensure-on-visible, polling, tab actions) |
 
 ## Verification
 
@@ -43,9 +44,6 @@ god-component incrementally without a rewrite.
 
 ## Follow-up wave (not yet done)
 
-- **Step 3:** `useBuildTerminals` hook (terminal snapshot, ensure-on-visible,
-  polling, tab actions). The zombie-terminal bug class is already fixed on the
-  main side (Phase 2); this is renderer-side ownership.
 - **Steps 4-5:** extract presentation modules (BuildToolbar, BuildHistoryDropdown,
   BuildTerminalSection, BuildRuntimeLogsSection, BuildDiffSection,
   BuildWorkspacePanel) and the task-runner/view-persistence hooks; shrink
