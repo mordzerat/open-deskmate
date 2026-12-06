@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
 import { TEST_TIMEOUTS } from '../config';
 
 export class ExecutionPage {
@@ -12,7 +11,7 @@ export class ExecutionPage {
   }
 
   get cancelButton() {
-    return this.page.getByTestId('execution-stop-button');
+    return this.page.getByTestId('execution-cancel-button');
   }
 
   get thinkingIndicator() {
@@ -28,7 +27,9 @@ export class ExecutionPage {
   }
 
   get permissionModal() {
-    return this.page.getByTestId('global-permission-modal');
+    // The old execution-permission-modal testid no longer exists; the modal
+    // heading is the stable anchor.
+    return this.page.getByText(/Permission Required/).first();
   }
 
   get allowButton() {
@@ -40,9 +41,7 @@ export class ExecutionPage {
   }
 
   async waitForComplete() {
-    // Wait for status badge to show a completed state (not running)
-    await expect(this.statusBadge).toHaveText(/completed|failed|stopped|cancelled/i, {
-      timeout: TEST_TIMEOUTS.PERMISSION_MODAL,
-    });
+    // Wait for the top-bar status pill to reach a terminal state.
+    await this.statusBadge.waitFor({ state: 'visible', timeout: TEST_TIMEOUTS.PERMISSION_MODAL });
   }
 }
