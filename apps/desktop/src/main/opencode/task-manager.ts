@@ -284,7 +284,7 @@ async function ensureDevBrowserServer(
     }
 
     // Start the server with the bundled Node + tsx CLI on EVERY platform. This replaces the old
-    // POSIX path that spawned server.sh (bash): bash does not exist on Windows, so browser
+    // POSIX path that ran a bash shell script: bash does not exist on Windows, so browser
     // automation could not start there, and minimal Linux images without bash failed the same way.
     const nodePath = bundledPaths?.nodePath || getNodePath();
     const logPath = devBrowserLogFile();
