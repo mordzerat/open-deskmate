@@ -21,6 +21,18 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import os from 'os';
+import path from 'path';
+
+// Throwaway folder for the mocked getWorkspaceRoot below (the memory service resolves its
+// workspace from it and writes session logs / memory files there with real fs). A fake
+// POSIX-absolute path like '/mock/workspace' resolves against the C: drive on Windows, so the
+// memory service would create real C:\mock\... folders during the run. The test-home folder is
+// throwaway and is removed after the run by global-setup.ts.
+const THROWAWAY_WORKSPACE = path.join(
+  process.env.OPENDESKMATE_TEST_HOME || os.tmpdir(),
+  'handlers-mock-workspace'
+);
 
 // Mock electron modules before importing handlers
 vi.mock('electron', () => {
@@ -204,7 +216,7 @@ let mockMobileNodesEnabled = true;
 let mockMobileNodesMaxLivePreviews = 3;
 let mockMobileNodesDisplayName = '';
 let mockWebhookBindMode: 'localhost' | 'all' = 'localhost';
-let mockWorkspaceRoot: string | null = '/mock/workspace';
+let mockWorkspaceRoot: string | null = THROWAWAY_WORKSPACE;
 let mockActiveAgentId = 'main';
 
 vi.mock('@main/store/appSettings', () => ({
@@ -334,7 +346,7 @@ describe('IPC Handlers Integration', () => {
     mockDebugMode = false;
     mockOnboardingComplete = false;
     mockSelectedModel = { provider: 'anthropic', model: 'anthropic/claude-sonnet-5-5' };
-    mockWorkspaceRoot = '/mock/workspace';
+    mockWorkspaceRoot = THROWAWAY_WORKSPACE;
     mockActiveAgentId = 'main';
     mockPendingPermissions.clear();
 
