@@ -1,8 +1,8 @@
 import { test as base, _electron as electron, ElectronApplication, Page } from '@playwright/test';
 import { fileURLToPath } from 'url';
 import { dirname, join, resolve } from 'path';
-import { mkdtempSync, rmSync } from 'fs';
-import { tmpdir } from 'os';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { TEST_TIMEOUTS } from '../config';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -26,24 +26,28 @@ export const test = base.extend<ElectronFixtures>({
   electronApp: async ({}, use) => {
     const mainPath = resolve(__dirname, '../../dist-electron/main/index.js');
     // Fresh data folder per launch, so tests never read or write the developer's .dev-data.
-    const userDataDir = mkdtempSync(join(tmpdir(), 'opendeskmate-e2e-'));
 
-    const app = await electron.launch({
-      args: [mainPath, `--user-data-dir=${userDataDir}`, '--e2e-skip-auth', '--e2e-mock-tasks'],
-      env: {
-        ...process.env,
-        E2E_SKIP_AUTH: '1',
-        E2E_MOCK_TASK_EVENTS: '1',
-        NODE_ENV: 'test',
-      },
-    });
-
-    await use(app);
-
-    // Close app and wait for single-instance lock release
-    await app.close();
-    await new Promise(resolve => setTimeout(resolve, TEST_TIMEOUTS.APP_RESTART));
-    rmSync(userDataDir, { recursive: true, force: true });
+      const profileDir = await mkdtemp(join(tmpdir(), 'open-deskmate-e2e-'));
+      try {
+        const app = await electron.launch({
+          args: [mainPath, '--e2e-skip-auth', '--e2e-mock-tasks', `--user-data-dir=],
+          env: {
+            ...process.env,
+            E2E_SKIP_AUTH: '1',
+            E2E_MOCK_TASK_EVENTS: '1',
+            NODE_ENV: 'test',
+          },
+        });
+        try {
+          await use(app);
+        } finally {
+          await app.close();
+          // Wait for the single-instance lock to release before the next launch.
+          await new Promise((resolve) => setTimeout(resolve, TEST_TIMEOUTS.APP_RESTART));
+        }
+      } finally {
+        await rm(profileDir, { recursive: true, force: true, maxRetries: 3 });
+      }
   },
 
   window: async ({ electronApp }, use) => {

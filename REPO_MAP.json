@@ -5,7 +5,7 @@
   "scope": "apps/desktop/src, packages/<package>/src, scripts, apps/desktop/scripts (TypeScript/JavaScript; tests and build output excluded)",
   "statistics": {
     "files": 361,
-    "functions": 5285,
+    "functions": 5283,
     "functionsWithSps": 82
   },
   "files": [
@@ -78,13 +78,13 @@
     },
     {
       "path": "apps/desktop/scripts/download-nodejs.cjs",
-      "lines": 270,
+      "lines": 213,
       "functions": [
         {
           "name": "downloadFile",
           "kind": "function",
-          "line": 47,
-          "endLine": 94,
+          "line": 43,
+          "endLine": 90,
           "exported": false,
           "params": [
             "url",
@@ -96,8 +96,8 @@
         {
           "name": "verifyChecksum",
           "kind": "function",
-          "line": 99,
-          "endLine": 114,
+          "line": 95,
+          "endLine": 106,
           "exported": false,
           "params": [
             "filePath",
@@ -107,38 +107,14 @@
           "spsTags": []
         },
         {
-          "name": "fetchShasums",
-          "kind": "function",
-          "line": 116,
-          "endLine": 131,
-          "exported": false,
-          "params": [],
-          "sps": false,
-          "spsTags": []
-        },
-        {
-          "name": "resolveSha256",
-          "kind": "function",
-          "line": 133,
-          "endLine": 141,
-          "exported": false,
-          "params": [
-            "fileName",
-            "shasumsText"
-          ],
-          "sps": false,
-          "spsTags": []
-        },
-        {
           "name": "extractArchive",
           "kind": "function",
-          "line": 147,
-          "endLine": 173,
+          "line": 112,
+          "endLine": 125,
           "exported": false,
           "params": [
             "archivePath",
-            "destDir",
-            "type"
+            "destDir"
           ],
           "sps": false,
           "spsTags": []
@@ -146,8 +122,8 @@
         {
           "name": "main",
           "kind": "function",
-          "line": 178,
-          "endLine": 264,
+          "line": 130,
+          "endLine": 207,
           "exported": false,
           "params": [],
           "sps": false,
@@ -175,7 +151,7 @@
     },
     {
       "path": "apps/desktop/scripts/package.cjs",
-      "lines": 216,
+      "lines": 219,
       "functions": [
         {
           "name": "createPackageEnv",
@@ -191,7 +167,7 @@
           "name": "cleanStaleWindowsOutput",
           "kind": "function",
           "line": 33,
-          "endLine": 40,
+          "endLine": 43,
           "exported": false,
           "params": [
             "args"
@@ -202,8 +178,8 @@
         {
           "name": "ensureWindowsIcon",
           "kind": "function",
-          "line": 42,
-          "endLine": 67,
+          "line": 45,
+          "endLine": 70,
           "exported": false,
           "params": [],
           "sps": false,
@@ -212,8 +188,8 @@
         {
           "name": "pinMemoryToolsBinary",
           "kind": "function",
-          "line": 69,
-          "endLine": 82,
+          "line": 72,
+          "endLine": 85,
           "exported": false,
           "params": [],
           "sps": false,
@@ -222,8 +198,8 @@
         {
           "name": "pruneSkillWorkspaceLinks",
           "kind": "function",
-          "line": 84,
-          "endLine": 138,
+          "line": 87,
+          "endLine": 141,
           "exported": false,
           "params": [],
           "sps": false,
@@ -232,8 +208,8 @@
         {
           "name": "walk",
           "kind": "function",
-          "line": 91,
-          "endLine": 128,
+          "line": 94,
+          "endLine": 131,
           "exported": false,
           "params": [
             "dir"
@@ -13412,7 +13388,9 @@
           "line": 237,
           "endLine": 394,
           "exported": true,
-          "params": [],
+          "params": [
+            "port"
+          ],
           "sps": false,
           "spsTags": []
         },
@@ -48676,7 +48654,7 @@
     },
     {
       "path": "apps/desktop/src/renderer/components/layout/SettingsDialog.tsx",
-      "lines": 23342,
+      "lines": 23338,
       "functions": [
         {
           "name": "getAvatarFrameClass",
@@ -49084,7 +49062,7 @@
           "name": "SettingsDialog",
           "kind": "function",
           "line": 1292,
-          "endLine": 23340,
+          "endLine": 23336,
           "exported": true,
           "params": [
             "open",
@@ -53118,8 +53096,8 @@
         {
           "name": "isSettingsSectionExpandedByHeading",
           "kind": "arrow",
-          "line": 11542,
-          "endLine": 11551,
+          "line": 11540,
+          "endLine": 11548,
           "exported": false,
           "params": [
             "heading"
@@ -53130,8 +53108,8 @@
         {
           "name": "renderCollapsibleSettingsSections",
           "kind": "arrow",
-          "line": 11553,
-          "endLine": 11926,
+          "line": 11550,
+          "endLine": 11922,
           "exported": false,
           "params": [
             "children"
@@ -53142,8 +53120,8 @@
         {
           "name": "isNonCollapsibleSection",
           "kind": "arrow",
-          "line": 11628,
-          "endLine": 11628,
+          "line": 11625,
+          "endLine": 11625,
           "exported": false,
           "params": [
             "section"
@@ -53154,8 +53132,8 @@
         {
           "name": "scrollToSettingsSection",
           "kind": "arrow",
-          "line": 11655,
-          "endLine": 11682,
+          "line": 11652,
+          "endLine": 11679,
           "exported": false,
           "params": [
             "sectionId"
@@ -53166,8 +53144,8 @@
         {
           "name": "scrollNow",
           "kind": "arrow",
-          "line": 11665,
-          "endLine": 11678,
+          "line": 11662,
+          "endLine": 11675,
           "exported": false,
           "params": [],
           "sps": false,
@@ -53176,8 +53154,8 @@
         {
           "name": "getLatestRow",
           "kind": "arrow",
-          "line": 12987,
-          "endLine": 12996,
+          "line": 12983,
+          "endLine": 12992,
           "exported": false,
           "params": [
             "model"
@@ -53188,8 +53166,8 @@
         {
           "name": "upsertRow",
           "kind": "arrow",
-          "line": 12998,
-          "endLine": 13028,
+          "line": 12994,
+          "endLine": 13024,
           "exported": false,
           "params": [
             "model",
@@ -63219,7 +63197,7 @@
     },
     {
       "path": "apps/desktop/src/renderer/pages/Execution.tsx",
-      "lines": 7727,
+      "lines": 7729,
       "functions": [
         {
           "name": "createConversationMapFullText",
@@ -64034,7 +64012,7 @@
           "name": "ExecutionPage",
           "kind": "function",
           "line": 2092,
-          "endLine": 6133,
+          "endLine": 6135,
           "exported": true,
           "params": [],
           "sps": false,
@@ -64237,8 +64215,8 @@
         {
           "name": "areAssistantReactionsEqual",
           "kind": "function",
-          "line": 6177,
-          "endLine": 6188,
+          "line": 6179,
+          "endLine": 6190,
           "exported": false,
           "params": [
             "a",
@@ -64250,8 +64228,8 @@
         {
           "name": "areSavedNoteAssetsEqual",
           "kind": "function",
-          "line": 6190,
-          "endLine": 6206,
+          "line": 6192,
+          "endLine": 6208,
           "exported": false,
           "params": [
             "a",
@@ -64263,8 +64241,8 @@
         {
           "name": "MessageBubble",
           "kind": "function-expression",
-          "line": 6209,
-          "endLine": 7726,
+          "line": 6211,
+          "endLine": 7728,
           "exported": false,
           "params": [
             "message",
@@ -64313,8 +64291,8 @@
         {
           "name": "handleKeyDown",
           "kind": "arrow",
-          "line": 6425,
-          "endLine": 6433,
+          "line": 6427,
+          "endLine": 6435,
           "exported": false,
           "params": [
             "event"
@@ -64325,8 +64303,8 @@
         {
           "name": "copyAssetLink",
           "kind": "arrow",
-          "line": 6655,
-          "endLine": 6657,
+          "line": 6657,
+          "endLine": 6659,
           "exported": false,
           "params": [
             "value"
@@ -64337,8 +64315,8 @@
         {
           "name": "renderAssistantAvatarHeader",
           "kind": "arrow",
-          "line": 6948,
-          "endLine": 6996,
+          "line": 6950,
+          "endLine": 6998,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64347,8 +64325,8 @@
         {
           "name": "renderAssistantFooter",
           "kind": "arrow",
-          "line": 6998,
-          "endLine": 7102,
+          "line": 7000,
+          "endLine": 7104,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64357,8 +64335,8 @@
         {
           "name": "renderContinueButton",
           "kind": "arrow",
-          "line": 7104,
-          "endLine": 7127,
+          "line": 7106,
+          "endLine": 7129,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64367,8 +64345,8 @@
         {
           "name": "renderAssistantReasoningBubble",
           "kind": "arrow",
-          "line": 7129,
-          "endLine": 7156,
+          "line": 7131,
+          "endLine": 7158,
           "exported": false,
           "params": [
             "reasoning",
@@ -64380,8 +64358,8 @@
         {
           "name": "renderAssistantAnswerContent",
           "kind": "arrow",
-          "line": 7158,
-          "endLine": 7204,
+          "line": 7160,
+          "endLine": 7206,
           "exported": false,
           "params": [
             "content",
@@ -64394,8 +64372,8 @@
         {
           "name": "renderRelayedSubagentCompletionHeader",
           "kind": "arrow",
-          "line": 7206,
-          "endLine": 7242,
+          "line": 7208,
+          "endLine": 7244,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64404,8 +64382,8 @@
         {
           "name": "renderAssistantAnswerBubble",
           "kind": "arrow",
-          "line": 7244,
-          "endLine": 7268,
+          "line": 7246,
+          "endLine": 7270,
           "exported": false,
           "params": [
             "content",
@@ -64417,8 +64395,8 @@
         {
           "name": "renderSplitAssistantContent",
           "kind": "arrow",
-          "line": 7270,
-          "endLine": 7280,
+          "line": 7272,
+          "endLine": 7282,
           "exported": false,
           "params": [
             "rawContent",
@@ -64430,8 +64408,8 @@
         {
           "name": "renderStandardAssistantContent",
           "kind": "arrow",
-          "line": 7282,
-          "endLine": 7316,
+          "line": 7284,
+          "endLine": 7318,
           "exported": false,
           "params": [],
           "sps": false,

@@ -11526,8 +11526,6 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
     setUsageBudgets((current) => createUsageBudgetSettings(current, getUsageBudgetAmountInputValue(), mode) ?? current);
   };
 
-  const keepCollapsedContentMountedForTests =
-    typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
   const basicSettingsSectionHeadings = new Set([
     'Model & API settings',
     'Agents',
@@ -11547,7 +11545,6 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
     ))
     || heading === 'About'
     || (settingsMode === 'basic' && basicSettingsSectionHeadings.has(heading))
-    || keepCollapsedContentMountedForTests
     || Boolean(expandedSettingsSections[getSettingsSectionKey(heading)]);
 
   const renderCollapsibleSettingsSections = (children: ReactNode): ReactNode => {
@@ -11855,7 +11852,6 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
                   isForcedExpanded
                   || isSettingsSectionExpandedByHeading(section.headingText)
                   || Boolean(normalizedQuery && filteredSections.length === 1 && filteredSections[0]?.sectionId === section.sectionId);
-                const shouldRenderContent = keepCollapsedContentMountedForTests || isExpanded;
                 const sectionVisual = SETTINGS_SECTION_VISUALS[section.headingText] ?? DEFAULT_SETTINGS_SECTION_VISUAL;
                 const SectionIcon = sectionVisual.Icon;
 
@@ -11914,7 +11910,7 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
                         </Button>
                       )}
                     </div>
-                    {shouldRenderContent && <div className="px-4 py-4">{section.content}</div>}
+                    {isExpanded && <div className="px-4 py-4">{section.content}</div>}
                   </section>
                 );
               })}

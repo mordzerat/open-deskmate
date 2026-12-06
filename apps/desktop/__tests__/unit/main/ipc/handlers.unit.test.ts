@@ -41,6 +41,12 @@ const THROWAWAY_APP_DIR = path.join(
   'test-app'
 );
 
+vi.mock('@main/services/memory', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@main/services/memory')>(),
+  initSessionLog: vi.fn(() => ''),
+  saveSessionMemorySnapshot: vi.fn(async () => {}),
+}));
+
 // Mock electron modules before importing handlers
 vi.mock('electron', () => {
   const mockHandlers = new Map<string, Function>();

@@ -15,6 +15,8 @@
 import http from 'http';
 import os from 'os';
 import path from 'path';
+import { once } from 'node:events';
+import type { AddressInfo } from 'node:net';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Throwaway stand-in for app.getPath(...) in the Electron mock below. A fake POSIX-absolute
@@ -146,13 +148,14 @@ describe('Permission API Integration', () => {
         resolveTaskWorkspaceRoot: () => workspaceRoot,
       });
 
-      const server = startPermissionApiServer();
+      const server = startPermissionApiServer(0);
+      await once(server, 'listening');
       try {
         const result = await new Promise<{ statusCode: number; body: Record<string, unknown> }>((resolve, reject) => {
           const req = http.request(
             {
               hostname: '127.0.0.1',
-              port: PERMISSION_API_PORT,
+              port: (server.address() as AddressInfo).port,
               path: '/permission',
               method: 'POST',
               headers: {

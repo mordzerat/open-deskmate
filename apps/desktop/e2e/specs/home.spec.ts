@@ -74,7 +74,9 @@ test.describe('Home Page', () => {
   test('should display example cards', async ({ window }) => {
     const homePage = new HomePage(window);
 
-    // Capture example cards (examples are expanded by default)
+    await homePage.expandExamples();
+
+    // Capture example cards
     await captureForAI(
       window,
       'home-page-examples',
