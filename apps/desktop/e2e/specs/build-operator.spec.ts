@@ -88,10 +88,11 @@ test.describe('Build Operator', () => {
     });
     await window.getByTestId('build-history-button').click(); // close dropdown
 
-    // Desired policy: the build terminal is closed on task completion.
-    await expect(window.getByTestId('build-terminal-section')).toBeHidden({
-      timeout: 10000,
-    });
+    // Desired policy: the build terminal session is closed on task completion,
+    // so the pane falls back to the empty "New terminal" state.
+    await expect(
+      window.getByRole('button', { name: 'New terminal', exact: true })
+    ).toBeVisible({ timeout: 10000 });
   });
 
   test('C: history updates after a chat-tab task completes', async ({ window }) => {

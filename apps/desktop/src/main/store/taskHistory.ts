@@ -3,6 +3,7 @@ import fs from 'fs';
 import type { Task, TaskActivityEvent, TaskMessage, TaskStatus } from '@accomplish/shared';
 import { getDefaultAgentId } from './agents';
 import { recordTaskCompletionForBuildHistory } from './buildTaskHistory';
+import { onTaskTerminalStatus } from '../services/task-lifecycle-effects';
 
 /**
  * Task entry stored in history
@@ -420,7 +421,7 @@ export function updateTaskStatus(
       incognito.task.completedAt = completedAt;
     }
     touchIncognitoTask(taskId);
-    recordTerminalStatusForBuildHistory(incognito.task, status);
+    handleTerminalTaskStatus(incognito.task, status);
     return;
   }
 
@@ -433,7 +434,7 @@ export function updateTaskStatus(
       tasks[taskIndex].completedAt = completedAt;
     }
     schedulePersist([...tasks]);
-    recordTerminalStatusForBuildHistory(tasks[taskIndex], status);
+    handleTerminalTaskStatus(tasks[taskIndex], status);
   }
 }
 
@@ -443,20 +444,28 @@ export function updateTaskStatus(
  * terminal statuses are mirrored into the Build task history registry here.
  * Best-effort: a history failure must never break status updates.
  */
-function recordTerminalStatusForBuildHistory(task: StoredTask, status: TaskStatus): void {
+function handleTerminalTaskStatus(task: StoredTask, status: TaskStatus): void {
   if (status !== 'completed' && status !== 'failed' && status !== 'interrupted') return;
-  // Subagent/helper tasks are internal; they must not surface as user Build history.
+  // Subagent/helper tasks are internal; they must not surface as user Build history
+  // and must not trigger resource cleanup for a task the user never ran.
   if (task.hiddenFromHistory || task.parentTaskId) return;
-  try {
-    recordTaskCompletionForBuildHistory({
-      taskId: task.id,
-      agentId: task.agentId || getDefaultAgentId(),
-      prompt: task.prompt,
-      status,
-    });
-  } catch (err) {
-    console.warn('[BuildHistory] completion record failed:', err);
+  const agentId = task.agentId || getDefaultAgentId();
+  // Incognito tasks must not be mirrored into persistent Build history.
+  if (task.privacyMode !== 'incognito') {
+    try {
+      recordTaskCompletionForBuildHistory({
+        taskId: task.id,
+        agentId,
+        prompt: task.prompt,
+        status,
+      });
+    } catch (err) {
+      console.warn('[BuildHistory] completion record failed:', err);
+    }
   }
+  // Task-lifecycle contract: bound resources (build terminals, build runtime)
+  // are closed/stopped when the task reaches a terminal status.
+  onTaskTerminalStatus(agentId, status);
 }
 
 /**
