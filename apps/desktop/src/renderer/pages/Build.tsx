@@ -207,9 +207,12 @@ const BUILD_HOVER_TOOLTIP_ATTR = 'data-build-hover-tooltip';
 const BUILD_RESTORED_RUNTIME_LOG_LIMIT = 250;
 const BUILD_SUBAGENTS_PANEL_MAX_HEIGHT = 136;
 
-type BuildSectionKey = 'workspace' | 'runtimePreview' | 'terminal' | 'runtimeLogs' | 'diff';
-type BuildHiddenSectionLocks = Partial<Record<BuildSectionKey, boolean>>;
-const BUILD_SECTION_KEYS: BuildSectionKey[] = ['workspace', 'runtimePreview', 'terminal', 'runtimeLogs', 'diff'];
+import {
+  useBuildSections,
+  BUILD_SECTION_KEYS,
+  type BuildSectionKey,
+  type BuildHiddenSectionLocks,
+} from '../components/build/useBuildSections';
 
 type RuntimeScreenshotSelection = {
   startX: number;
@@ -4209,13 +4212,29 @@ export default function BuildPage() {
   ), [modelApiKeyStatus, modelProviders]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [promptComposerResetKey, setPromptComposerResetKey] = useState(0);
-  const [leftPanelCollapsed, setLeftPanelCollapsed] = useState(false);
-  const [runtimePreviewSectionHidden, setRuntimePreviewSectionHidden] = useState(false);
+  const {
+    leftPanelCollapsed,
+    setLeftPanelCollapsed,
+    runtimePreviewSectionHidden,
+    setRuntimePreviewSectionHidden,
+    terminalSectionHidden,
+    setTerminalSectionHidden,
+    runtimeLogsSectionHidden,
+    setRuntimeLogsSectionHidden,
+    diffSectionHidden,
+    setDiffSectionHidden,
+    hiddenSectionLocks,
+    setHiddenSectionLocks,
+    hiddenBuildSections,
+    aiBuildOperatorOnlyActive,
+    aiBuildOperatorOnlyLocked,
+    setBuildSectionHidden,
+    toggleHiddenSectionLock,
+    showAllBuildSections,
+    toggleAiBuildOperatorOnly,
+    toggleAiBuildOperatorOnlyLock,
+  } = useBuildSections();
   const [buildFingerprintCollapsed, setBuildFingerprintCollapsed] = useState(false);
-  const [terminalSectionHidden, setTerminalSectionHidden] = useState(false);
-  const [runtimeLogsSectionHidden, setRuntimeLogsSectionHidden] = useState(false);
-  const [diffSectionHidden, setDiffSectionHidden] = useState(false);
-  const [hiddenSectionLocks, setHiddenSectionLocks] = useState<BuildHiddenSectionLocks>({});
   const [buildLowerPanelHeight, setBuildLowerPanelHeight] = useState(192);
   const [workspacePanelWidth, setWorkspacePanelWidth] = useState(BUILD_WORKSPACE_PANEL_DEFAULT_WIDTH);
   const [operatorPanelWidth, setOperatorPanelWidth] = useState(BUILD_OPERATOR_PANEL_DEFAULT_WIDTH);
@@ -4685,76 +4704,7 @@ export default function BuildPage() {
     terminalPanelWidth,
     terminalSectionHidden,
   ]);
-  const hiddenBuildSections = useMemo(() => {
-    const hidden: string[] = [];
-    if (leftPanelCollapsed) hidden.push('Project & Workspace');
-    if (runtimePreviewSectionHidden) hidden.push('Runtime Preview');
-    if (terminalSectionHidden) hidden.push('Terminal');
-    if (runtimeLogsSectionHidden) hidden.push('Runtime Logs');
-    if (diffSectionHidden) hidden.push('Changes & Git');
-    return hidden;
-  }, [diffSectionHidden, leftPanelCollapsed, runtimeLogsSectionHidden, runtimePreviewSectionHidden, terminalSectionHidden]);
-  const aiBuildOperatorOnlyActive = leftPanelCollapsed
-    && runtimePreviewSectionHidden
-    && terminalSectionHidden
-    && runtimeLogsSectionHidden
-    && diffSectionHidden;
-  const aiBuildOperatorOnlyLocked = useMemo(
-    () => BUILD_SECTION_KEYS.every((section) => hiddenSectionLocks[section]),
-    [hiddenSectionLocks]
-  );
-  const setBuildSectionHidden = useCallback((section: BuildSectionKey, hidden: boolean) => {
-    if (section === 'workspace') setLeftPanelCollapsed(hidden);
-    if (section === 'runtimePreview') setRuntimePreviewSectionHidden(hidden);
-    if (section === 'terminal') setTerminalSectionHidden(hidden);
-    if (section === 'runtimeLogs') setRuntimeLogsSectionHidden(hidden);
-    if (section === 'diff') setDiffSectionHidden(hidden);
-    if (!hidden) {
-      setHiddenSectionLocks((current) => {
-        if (!current[section]) return current;
-        const next = { ...current };
-        delete next[section];
-        return next;
-      });
-    }
-  }, []);
-  // Single writer for "reveal everything": un-hides every section AND clears
-  // its hidden-lock. The toolbar buttons used to set raw booleans and bypassed
-  // lock clearing, which could leave a click a no-op for locked sections.
-  const showAllBuildSections = useCallback(() => {
-    setBuildSectionHidden('workspace', false);
-    setBuildSectionHidden('runtimePreview', false);
-    setBuildSectionHidden('terminal', false);
-    setBuildSectionHidden('runtimeLogs', false);
-    setBuildSectionHidden('diff', false);
-  }, [setBuildSectionHidden]);
-  const toggleHiddenSectionLock = useCallback((section: BuildSectionKey) => {
-    const isLocked = Boolean(hiddenSectionLocks[section]);
-    if (!isLocked) {
-      setBuildSectionHidden(section, true);
-      setHiddenSectionLocks((current) => ({ ...current, [section]: true }));
-      return;
-    }
-    setHiddenSectionLocks((current) => {
-      const next = { ...current };
-      delete next[section];
-      return next;
-    });
-  }, [hiddenSectionLocks, setBuildSectionHidden]);
-  const toggleAiBuildOperatorOnly = useCallback(() => {
-    BUILD_SECTION_KEYS.forEach((section) => setBuildSectionHidden(section, !aiBuildOperatorOnlyActive));
-  }, [aiBuildOperatorOnlyActive, setBuildSectionHidden]);
-  const toggleAiBuildOperatorOnlyLock = useCallback(() => {
-    if (aiBuildOperatorOnlyLocked) {
-      setHiddenSectionLocks({});
-      return;
-    }
-    BUILD_SECTION_KEYS.forEach((section) => setBuildSectionHidden(section, true));
-    setHiddenSectionLocks(BUILD_SECTION_KEYS.reduce<BuildHiddenSectionLocks>((next, section) => {
-      next[section] = true;
-      return next;
-    }, {}));
-  }, [aiBuildOperatorOnlyLocked, setBuildSectionHidden]);
+
   const keepSectionsDropdownOpen = useCallback(() => {
     window.requestAnimationFrame(() => {
       setSectionsDropdownOpen(true);
