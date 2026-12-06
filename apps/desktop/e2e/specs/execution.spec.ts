@@ -251,8 +251,11 @@ test.describe('Execution Page', () => {
     // Modal should disappear
     await expect(executionPage.permissionModal).not.toBeVisible({ timeout: TEST_TIMEOUTS.NAVIGATION });
 
-    // Wait for status badge to show any state after denial (not necessarily completion)
-    await executionPage.statusBadge.waitFor({ state: 'visible', timeout: TEST_TIMEOUTS.PERMISSION_MODAL });
+    // The deny response is accepted: the task continues running (the mock flow
+    // does not terminate after a denial), so assert the running state instead.
+    await expect(
+      window.getByText('Running', { exact: true }).first()
+    ).toBeVisible({ timeout: TEST_TIMEOUTS.NAVIGATION });
 
     // Capture final state after denial
     await captureForAI(

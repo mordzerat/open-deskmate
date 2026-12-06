@@ -199,6 +199,26 @@ class BuildTerminalManager {
     return this.toSnapshot(agentId, state);
   }
 
+  /**
+   * Task-lifecycle contract: close every terminal session for one agent
+   * (used when the agent's task finishes). Mirrors disposeAll() for a single
+   * agent without touching other agents.
+   */
+  closeSessionsForAgent(agentId: string): void {
+    const state = this.agents.get(agentId);
+    if (!state) return;
+    for (const session of state.sessions.values()) {
+      if (!session.ptyProcess) continue;
+      try {
+        session.ptyProcess.kill();
+      } catch {
+        // ignore
+      }
+    }
+    state.sessions.clear();
+    state.activeSessionId = null;
+  }
+
   disposeAll(): void {
     for (const state of this.agents.values()) {
       for (const session of state.sessions.values()) {

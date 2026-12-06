@@ -86,6 +86,9 @@ test.describe('Home Page', () => {
       ]
     );
 
+    // Examples are collapsed by default in the current UI; expand first.
+    await homePage.expandExamples();
+
     // Assert at least 3 example cards are visible
     const exampleCard0 = homePage.getExampleCard(0);
     const exampleCard1 = homePage.getExampleCard(1);
@@ -99,7 +102,8 @@ test.describe('Home Page', () => {
   test('should fill input when clicking an example card', async ({ window }) => {
     const homePage = new HomePage(window);
 
-    // Click the first example card (examples are expanded by default)
+    // Expand the collapsed examples, then click the first card.
+    await homePage.expandExamples();
     const exampleCard0 = homePage.getExampleCard(0);
     await exampleCard0.click();
 

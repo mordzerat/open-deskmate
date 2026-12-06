@@ -55,6 +55,11 @@ export function resolveTaskStatusFromResult(result: TaskResult): TaskStatus {
   return 'failed';
 }
 
+// NOTE: the task-lifecycle contract (mirroring finished tasks into the Build
+// task history registry) lives in store/taskHistory.updateTaskStatus — the single
+// seam every completion path (real runtime, mock E2E flow, services) funnels
+// through. Do not re-add per-path recording here.
+
 export function applyTaskCompletionLifecycle(params: {
   taskId: string;
   agentId: string;

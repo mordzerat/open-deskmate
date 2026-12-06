@@ -5,7 +5,9 @@ export class ExecutionPage {
   constructor(private page: Page) {}
 
   get statusBadge() {
-    return this.page.getByTestId('execution-status-badge');
+    // The old execution-status-badge testid no longer exists; the top-bar
+    // status pill is the current completion indicator.
+    return this.page.getByText(/^(Completed|Failed|Cancelled|Stopped)$/).first();
   }
 
   get cancelButton() {
@@ -25,7 +27,9 @@ export class ExecutionPage {
   }
 
   get permissionModal() {
-    return this.page.getByTestId('execution-permission-modal');
+    // The old execution-permission-modal testid no longer exists; the modal
+    // heading is the stable anchor.
+    return this.page.getByText(/Permission Required/).first();
   }
 
   get allowButton() {
@@ -37,15 +41,7 @@ export class ExecutionPage {
   }
 
   async waitForComplete() {
-    // Wait for status badge to show a completed state (not running)
-    await this.page.waitForFunction(
-      () => {
-        const badge = document.querySelector('[data-testid="execution-status-badge"]');
-        if (!badge) return false;
-        const text = badge.textContent?.toLowerCase() || '';
-        return text.includes('completed') || text.includes('failed') || text.includes('stopped') || text.includes('cancelled');
-      },
-      { timeout: TEST_TIMEOUTS.PERMISSION_MODAL }
-    );
+    // Wait for the top-bar status pill to reach a terminal state.
+    await this.statusBadge.waitFor({ state: 'visible', timeout: TEST_TIMEOUTS.PERMISSION_MODAL });
   }
 }

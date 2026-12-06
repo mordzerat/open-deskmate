@@ -34,7 +34,7 @@ export default defineConfig({
   projects: [
     {
       name: 'electron-fast',
-      testMatch: /.*(home|execution|settings)\.spec\.ts/,
+      testMatch: /.*(home|execution|settings|build-operator)\.spec\.ts/,
       timeout: 30000,
     },
     {
