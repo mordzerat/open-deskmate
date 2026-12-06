@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { app, BrowserWindow } from 'electron';
+import { BrowserWindow } from 'electron';
 import type {
   BuildPageSnapshotElement,
   BuildPageSnapshotResult,
@@ -19,10 +19,10 @@ import { buildTerminalManager } from './terminal-manager';
 import { runBuildQualityChecks } from './quality-checks';
 import { readBuildGitSummary } from './git-service';
 import { listBuildModePresets } from '../../store/buildModePresets';
+import { ensureDir, buildRuntimeToolScreenshotsDir } from '../../app-paths';
 
 const FULL_PREVIEW_CAPTURE_MAX_WIDTH = 6000;
 const FULL_PREVIEW_CAPTURE_MAX_HEIGHT = 12000;
-const TOOL_SCREENSHOT_DIR = 'build-runtime-tool-screenshots';
 
 type ToolResult<T> = T | BuildRuntimeToolError;
 
@@ -62,9 +62,7 @@ function normalizeLocalPreviewUrl(rawUrl: string): string {
 }
 
 function screenshotDirectory(): string {
-  const dir = path.join(app.getPath('userData'), TOOL_SCREENSHOT_DIR);
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
+  return ensureDir(buildRuntimeToolScreenshotsDir());
 }
 
 function screenshotPath(prefix: string): string {

@@ -39,6 +39,7 @@ import os from 'os';
 import path from 'path';
 import { URL } from 'url';
 import { setRunInBackground as setBackgroundRunInBackground } from '../background';
+import { ensureDir, snapshotsDir } from '../app-paths';
 import { clearHookDiagnostics, listHookDiagnostics } from '../hooks/hook-diagnostics';
 import { readRuntimeHooksRegistryRaw, saveRuntimeHooksRegistryRaw } from '../hooks/hook-registry';
 import {
@@ -545,8 +546,7 @@ function saveDataUrlToTempFile(dataUrl: string, baseName: string): string {
   const buffer = Buffer.from(data, 'base64');
   const extension = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
   const safeBase = sanitizeFileBaseName(baseName, 'snapshot');
-  const dir = path.join(os.tmpdir(), 'opendeskmate-snapshots');
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = ensureDir(snapshotsDir());
   const filename = `${safeBase}-${Date.now()}.${extension}`;
   const filePath = path.join(dir, filename);
   fs.writeFileSync(filePath, buffer);

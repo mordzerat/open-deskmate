@@ -13,6 +13,8 @@
  */
 
 import http from 'http';
+import os from 'os';
+import path from 'path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock electron before importing the module
@@ -129,9 +131,7 @@ describe('Permission API Integration', () => {
         },
       } as unknown as import('electron').BrowserWindow;
       const taskId = 'task_workspace_relative_path';
-      const workspaceRoot = process.platform === 'win32'
-        ? 'C:\\Users\\HP\\Desktop\\Opendeskmate-Synthesizer'
-        : '/tmp/opendeskmate-synthesizer';
+      const workspaceRoot = path.join(os.tmpdir(), 'opendeskmate-synthesizer');
 
       initPermissionApi(mockWindow, {
         resolveTaskId: (requestedTaskId?: string) => requestedTaskId || taskId,

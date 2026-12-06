@@ -1,8 +1,8 @@
-import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { getVoiceWakeConfig } from '../store/voiceWake';
+import { ensureDir, voiceDir } from '../app-paths';
 
 function parseWhisperOutput(stdout: string): string {
   const lines = stdout
@@ -58,8 +58,7 @@ export async function transcribeWithWhisper(audioWav: Buffer): Promise<string> {
   }
 
   const language = config.whisperLanguage?.trim() || 'en';
-  const tempRoot = path.join(app.getPath('temp'), 'opendeskmate-voice');
-  fs.mkdirSync(tempRoot, { recursive: true });
+  const tempRoot = ensureDir(voiceDir());
   const wavPath = path.join(tempRoot, `capture-${Date.now()}.wav`);
 
   await fs.promises.writeFile(wavPath, audioWav);

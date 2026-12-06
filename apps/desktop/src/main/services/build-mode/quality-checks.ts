@@ -1,7 +1,7 @@
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { app, BrowserWindow } from 'electron';
+import { BrowserWindow } from 'electron';
 import type {
   BuildQualityCheckKind,
   BuildQualityCheckResult,
@@ -12,6 +12,7 @@ import { buildDevProcessManager } from './dev-process-manager';
 import { resolvePathInWorkspace } from './file-service';
 import { listBuildModePresets } from '../../store/buildModePresets';
 import { getBundledNodePaths } from '../../utils/bundled-node';
+import { ensureDir, buildReviewScreenshotsDir } from '../../app-paths';
 
 const DEFAULT_CHECK_ORDER: BuildQualityCheckKind[] = ['typecheck', 'lint', 'test', 'build', 'runtime-health', 'preview'];
 const OUTPUT_LIMIT = 16_000;
@@ -152,8 +153,7 @@ async function capturePreviewScreenshot(previewUrl: string, runId: string): Prom
     ]);
     await new Promise((resolve) => setTimeout(resolve, 600));
     const image = await window.webContents.capturePage();
-    const dir = path.join(app.getPath('userData'), 'build-review-screenshots');
-    fs.mkdirSync(dir, { recursive: true });
+    const dir = ensureDir(buildReviewScreenshotsDir());
     const screenshotPath = path.join(dir, `${runId}.png`);
     fs.writeFileSync(screenshotPath, image.toPNG());
     return screenshotPath;

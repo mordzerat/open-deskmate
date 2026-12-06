@@ -1,7 +1,6 @@
 import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
-import os from 'os';
 import https from 'https';
 import { createHash, randomUUID } from 'crypto';
 import { spawn } from 'child_process';
@@ -46,6 +45,7 @@ import { getAgentContext } from './agent-context';
 import { getAllApiKeys } from '../store/secureStorage';
 import { deleteUserSkillConfig, getUserSkillConfig, getUserSkillsConfigStore } from '../store/userSkillsConfig';
 import { getNpmPath } from '../utils/bundled-node';
+import { ensureDir, skillDownloadsDir, skillSessionsDir, skillsDir, toolsDir } from '../app-paths';
 
 const DEFAULT_IGNORED_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.tmp', '.cache']);
 const SKILL_MD_FILE = 'SKILL.md';
@@ -81,7 +81,7 @@ export function getManagedSkillsDir(): string {
   if (typeof (app as unknown as { getPath?: unknown }).getPath !== 'function') {
     return path.join(process.cwd(), 'user-skills');
   }
-  return path.join(app.getPath('userData'), 'skills');
+  return skillsDir();
 }
 
 export function getWorkspaceSkillsDir(agentId?: string): string | null {
@@ -1395,7 +1395,7 @@ function defaultToolsDir(): string {
   if (typeof (app as unknown as { getPath?: unknown }).getPath !== 'function') {
     return path.join(process.cwd(), 'tools');
   }
-  return path.join(app.getPath('userData'), 'tools');
+  return toolsDir();
 }
 
 function sanitizeSkillId(value: string): string {
@@ -1522,7 +1522,7 @@ export async function inspectUserSkillZip(req: UserSkillZipInspectRequest): Prom
   cleanupZipSessions();
 
   const sessionId = randomUUID();
-  const sessionDir = path.join(os.tmpdir(), 'open-deskmate-skillzip', sessionId);
+  const sessionDir = path.join(skillSessionsDir(), sessionId);
   const extractDir = path.join(sessionDir, 'extract');
   const archivePath = path.join(sessionDir, 'archive.zip');
 
@@ -1717,12 +1717,14 @@ export async function installUserSkillDependency(req: UserSkillInstallRequest): 
     if (!spec.url) return { ok: false, message: 'missing download url', stdout: '', stderr: '', code: null };
     const url = String(spec.url).trim();
     const filename = (url.split('/').pop() || 'download').trim();
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opendeskmate-skill-download-'));
+    const downloadRoot = ensureDir(skillDownloadsDir());
+    const tmpDir = fs.mkdtempSync(path.join(downloadRoot, 'dl-'));
     const archivePath = path.join(tmpDir, filename);
 
     try {
       await downloadToFile(url, archivePath, Math.min(timeoutMs, 120_000));
     } catch (err) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
       const msg = err instanceof Error ? err.message : String(err);
       return { ok: false, message: `Download failed: ${msg}`, stdout: '', stderr: msg, code: null };
     }
@@ -1731,10 +1733,12 @@ export async function installUserSkillDependency(req: UserSkillInstallRequest): 
     const shouldExtract = spec.extract ?? Boolean(archiveType);
 
     if (!shouldExtract) {
+      // Keep the archive for the caller; it now lives under the app data folder.
       return { ok: true, message: `Downloaded to ${archivePath}`, stdout: archivePath, stderr: '', code: 0 };
     }
 
     if (!archiveType) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
       return { ok: false, message: 'extract requested but archive type could not be detected', stdout: '', stderr: '', code: null };
     }
 
@@ -1748,6 +1752,7 @@ export async function installUserSkillDependency(req: UserSkillInstallRequest): 
       stripComponents: spec.stripComponents,
       timeoutMs,
     });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
     const ok = extractResult.code === 0;
     return {
       ok,

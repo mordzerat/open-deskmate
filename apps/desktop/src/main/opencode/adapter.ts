@@ -15,6 +15,7 @@ import { getDebugMode } from '../store/appSettings';
 import { generateOpenCodeConfig, ACCOMPLISH_AGENT_NAME } from './config-generator';
 import { getExtendedNodePath } from '../utils/system-path';
 import { getBundledNodePaths, logBundledNodeInfo } from '../utils/bundled-node';
+import { ensureDir, opencodePromptsDir } from '../app-paths';
 import path from 'path';
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'child_process';
 import { detectTaskComplexity, detectTaskNeedsBrowser, getRuntimeSpeedMode } from '../services/task-intent';
@@ -972,7 +973,8 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     // On Windows, PowerShell interprets special characters ($, :, (), etc.)
     // inside double-quoted strings, which corrupts prompts that contain
     // special characters. A temp file bypasses shell interpretation entirely.
-    const promptFile = path.join(app.getPath('temp'), `opencode-prompt-${Date.now()}.txt`);
+    const promptsDir = ensureDir(opencodePromptsDir());
+    const promptFile = path.join(promptsDir, `opencode-prompt-${Date.now()}.txt`);
     fs.writeFileSync(promptFile, config.cliPromptOverride ?? config.prompt, 'utf-8');
     this.promptFilePath = promptFile;
 

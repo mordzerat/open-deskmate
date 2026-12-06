@@ -1,8 +1,8 @@
 import fs from 'fs/promises';
 import { watch, type FSWatcher } from 'fs';
 import http, { type IncomingMessage, type Server, type ServerResponse } from 'http';
-import os from 'os';
 import path from 'path';
+import { canvasDir } from '../app-paths';
 import { fileURLToPath } from 'url';
 import { app } from 'electron';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -560,7 +560,7 @@ export async function startCanvasHost(): Promise<CanvasHostStatus> {
     return getCanvasHostStatus()!;
   }
 
-  const rootDir = path.join(os.homedir(), 'OpenDeskmate', 'canvas');
+  const rootDir = canvasDir();
   const liveReload = true;
 
   try {

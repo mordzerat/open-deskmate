@@ -1,6 +1,6 @@
-import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
+import { opencodeXdgDir } from '../app-paths';
 
 export interface OpenCodeSessionIntegrityResult {
   healthy: boolean;
@@ -8,7 +8,11 @@ export interface OpenCodeSessionIntegrityResult {
 }
 
 function getOpenCodeStorageRoot(): string {
-  return path.join(app.getPath('home'), '.local', 'share', 'opencode', 'storage');
+  // The app redirects OpenCode's XDG data folder to <userData>/opencode-xdg-data
+  // (see opencode/xdg-env.ts), so session storage lives there - not under the user's
+  // home directory. The old home path never existed for app-scoped sessions, so this
+  // check always found nothing and reported every session healthy.
+  return path.join(opencodeXdgDir('XDG_DATA_HOME'), 'opencode', 'storage');
 }
 
 function listJsonFiles(dirPath: string): string[] {

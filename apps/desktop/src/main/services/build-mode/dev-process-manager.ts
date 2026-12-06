@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'child_process';
 import fs from 'fs';
 import net from 'net';
 import path from 'path';
-import { app } from 'electron';
+import { runtimePidRegistryFile } from '../../app-paths';
 import type {
   BuildBuildRequest,
   BuildLogEntry,
@@ -21,7 +21,6 @@ const MAX_LOG_LINES = 2_500;
 const MAX_STRUCTURED_DIAGNOSTICS = 120;
 const DEFAULT_LOG_LIMIT = 300;
 const MAX_AUTO_RESTARTS = 3;
-const RUNTIME_PID_REGISTRY_FILE = 'build-runtime-pids.json';
 const RUNTIME_PID_TTL_MS = 12 * 60 * 60 * 1000;
 
 interface PersistedRuntimePidRecord {
@@ -943,9 +942,7 @@ function tryAllocateEphemeralPort(host: string): Promise<number | null> {
 
 function getRuntimePidRegistryPath(): string | null {
   try {
-    const userDataPath = app.getPath('userData');
-    if (!userDataPath) return null;
-    return path.join(userDataPath, RUNTIME_PID_REGISTRY_FILE);
+    return runtimePidRegistryFile();
   } catch {
     return null;
   }

@@ -70,7 +70,9 @@ const SYSTEM_PROMPT = [
   '- Include decision rules, inputs, outputs, verification checks, and fallback paths that are reusable.',
   '- Prefer these body sections when relevant: When to use, Inputs, Tool call overview, Workflow, Output format, Verification, Fallbacks.',
   '- Do not include secrets.',
-  '- IMPORTANT: This app runs on Windows often. Do NOT require "bash" unless the user explicitly asked for bash. Prefer cmd.exe, PowerShell, or Node-based commands.',
+  process.platform === 'win32'
+    ? '- IMPORTANT: This app runs on Windows often. Do NOT require "bash" unless the user explicitly asked for bash. Prefer cmd.exe, PowerShell, or Node-based commands.'
+    : '- Prefer bash/sh and POSIX-style paths for shell commands on this system; do not require cmd.exe or PowerShell unless the user asks for them.',
 ].join('\n');
 
 const AUTOMATION_STORE_DIR = '.automation';
@@ -714,7 +716,7 @@ function toolPurpose(toolName: string): string {
     return 'Read or write local supporting files only when the workflow requires saved artifacts.';
   }
   if (lower.includes('shell') || lower.includes('command') || lower.includes('powershell')) {
-    return 'Run Windows-friendly commands for inspection, extraction, or verification.';
+    return 'Run shell commands (bash/sh on macOS/Linux, PowerShell/cmd on Windows) for inspection, extraction, or verification.';
   }
   return 'Support the workflow where this tool is available and appropriate.';
 }

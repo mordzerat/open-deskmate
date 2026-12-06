@@ -1,6 +1,6 @@
-import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
+import { customMcpRegistryFile } from '../app-paths';
 import type {
   ToolDiscoveryCustomMcpRegistrySummary,
   ToolDiscoveryCustomMcpServerSummary,
@@ -26,7 +26,7 @@ const BUILT_IN_MCP_SERVER_IDS = new Set([
 ]);
 
 export function getCustomMcpRegistryPath(): string {
-  return path.join(app.getPath('userData'), 'opencode', 'custom-mcp-servers.json');
+  return customMcpRegistryFile();
 }
 
 function sanitizeString(value: unknown, maxLen = 4096): string {

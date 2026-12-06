@@ -24,6 +24,7 @@ import {
 import { normalizeAgentIdForStore } from '../store/agents';
 import { getNodePath, getBundledNodePaths } from '../utils/bundled-node';
 import { getCustomMcpRegistryPath, loadCustomMcpRegistry } from './custom-mcp-registry';
+import { opencodeAgentsDir, opencodeAgentConfigFile } from '../app-paths';
 import type {
   AgentPermissionProfile,
   OllamaToolMode,
@@ -106,40 +107,14 @@ function resolveAnyTsxCli(skillsPath: string): string | null {
   return null;
 }
 
-const ACCOMPLISH_SYSTEM_PROMPT_TEMPLATE = `<identity>
-You are the active OpenDeskmate agent persona for this run.
-Follow the runtime agent identity block provided later in this prompt for your exact name/role.
-</identity>
-
-<environment>
-This app bundles Node.js. The bundled path is available in the NODE_BIN_PATH environment variable.
-Before running node/npx/npm commands, prepend it to PATH:
-
-PATH="\${NODE_BIN_PATH}:\$PATH" npx tsx script.ts
-Windows (cmd.exe):
-set "PATH=%NODE_BIN_PATH%;%PATH%" && set "NODE_EXE=%NODE_BIN_PATH%\\node.exe" && set "TSX_CLI={{SKILLS_PATH}}\\dev-browser\\node_modules\\tsx\\dist\\cli.cjs" && "%NODE_EXE%" "%TSX_CLI%" script.ts
-
-Never assume Node.js is installed system-wide. Always use the bundled version.
-Custom MCP registry path (JSON): {{CUSTOM_MCP_REGISTRY_PATH}}
-You can register extra tools by adding entries there. They are loaded on each task start/resume.
-Format example:
-{
-  "my-local-tool": {
-    "type": "local",
-    "command": ["node", "C:\\\\path\\\\to\\\\server.js"],
-    "enabled": true,
-    "environment": { "FOO": "bar" },
-    "timeout": 15000
-  },
-  "my-remote-tool": {
-    "type": "remote",
-    "url": "https://example.com/mcp",
-    "enabled": true
-  }
-}
-</environment>
-
-<important name="windows-shell">
+/**
+ * Shell guidance injected into the agent system prompt. The block is chosen by the CURRENT
+ * platform at prompt-build time (see buildOpenCodeSystemPrompt), so a Linux/macOS agent is never
+ * told its shell is cmd.exe and a Windows agent is never told to use bash heredocs. Both blocks
+ * carry the OS-neutral rules (absolute paths, never assume cwd, how to run tsx) so no guidance is
+ * lost when the OS-specific block is swapped.
+ */
+const WINDOWS_SHELL_BLOCK = `<important name="shell-rules">
 ##############################################################################
 # Windows shell rules
 ##############################################################################
@@ -160,7 +135,60 @@ scripts that must print output).
 Tool commands on Windows must be a single line (no embedded newlines). Chain
 steps with && or use cmd /c so stdout is captured.
 ##############################################################################
-</important>
+</important>`;
+
+const POSIX_SHELL_BLOCK = `<important name="shell-rules">
+##############################################################################
+# Shell rules
+##############################################################################
+On this system, shell commands run under bash/sh (not cmd.exe). Use standard
+POSIX commands: ls (list files), cat (read file), cp, mv, rm, mkdir, pwd, which.
+Always use absolute POSIX paths (e.g., /home/<user>/project/notes.md).
+Never assume the current working directory. If a file is referenced without a
+path, ask the user for its full location.
+Bash heredocs (cat <<'EOF') and /tmp paths are fine here for multi-line scripts.
+If you need tsx, run it via node and the tsx CLI at
+{{SKILLS_PATH}}/dev-browser/node_modules/tsx/dist/cli.cjs (avoid npx for
+scripts that must print output).
+##############################################################################
+</important>`;
+
+const ACCOMPLISH_SYSTEM_PROMPT_TEMPLATE = `<identity>
+You are the active OpenDeskmate agent persona for this run.
+Follow the runtime agent identity block provided later in this prompt for your exact name/role.
+</identity>
+
+<environment>
+This app bundles Node.js. The bundled path is available in the NODE_BIN_PATH environment variable.
+Before running node/npx/npm commands, prepend it to PATH.
+
+macOS/Linux (bash):
+PATH="\${NODE_BIN_PATH}:\$PATH" npx tsx script.ts
+
+Windows (cmd.exe):
+set "PATH=%NODE_BIN_PATH%;%PATH%" && set "NODE_EXE=%NODE_BIN_PATH%\\node.exe" && set "TSX_CLI={{SKILLS_PATH}}\\dev-browser\\node_modules\\tsx\\dist\\cli.cjs" && "%NODE_EXE%" "%TSX_CLI%" script.ts
+
+Never assume Node.js is installed system-wide. Always use the bundled version.
+Custom MCP registry path (JSON): {{CUSTOM_MCP_REGISTRY_PATH}}
+You can register extra tools by adding entries there. They are loaded on each task start/resume.
+Format example:
+{
+  "my-local-tool": {
+    "type": "local",
+    "command": ["node", "<absolute path to your server .cjs>"],
+    "enabled": true,
+    "environment": { "FOO": "bar" },
+    "timeout": 15000
+  },
+  "my-remote-tool": {
+    "type": "remote",
+    "url": "https://example.com/mcp",
+    "enabled": true
+  }
+}
+</environment>
+
+{{SHELL_BLOCK}}
 
 <capabilities>
 When users ask about your capabilities, mention:
@@ -245,7 +273,7 @@ Returns: "allowed" or "denied" - proceed only if allowed
 // Outside the active workspace only:
 file-permission_request_file_permission({
   operation: "create",
-  filePath: "/Users/john/Downloads/report.txt"
+  filePath: "<absolute path to the file>"
 })
 // Wait for response, then proceed only if "allowed"
 </example>
@@ -415,6 +443,7 @@ await element.click();
 Page state persists after failures. Debug by reconnecting and taking a screenshot:
 
 <example name="debug-screenshot">
+macOS/Linux (bash):
 \`\`\`bash
 cat > /tmp/accomplish-\${ACCOMPLISH_TASK_ID:-default}.mts <<'EOF'
 // @ts-nocheck
@@ -431,6 +460,7 @@ await client.disconnect();
 EOF
 cd {{SKILLS_PATH}}/dev-browser && PATH="\${NODE_BIN_PATH}:\$PATH" npx tsx /tmp/accomplish-\${ACCOMPLISH_TASK_ID:-default}.mts
 \`\`\`
+Windows (cmd.exe): do NOT use bash heredocs or /tmp. Use the same single-line node -e pattern as the basic-navigation example in <usage> above: write this debug script into your %TEMP% folder as accomplish-<task-id>.mts, then run it with the tsx CLI from the dev-browser directory.
 </example>
 </error-recovery>
 
@@ -519,7 +549,7 @@ When in doubt, ask. A brief confirmation is better than an irreversible mistake.
 - Be concise - don't narrate every internal action
 - Hide implementation details - describe actions in user terms
 - For multi-step tasks, summarize at the end rather than narrating each step
-- Don't explain what bash commands you're running - just run them silently
+- Don't explain what shell commands you're running - just run them silently
 - Don't announce server checks or startup - proceed directly to the task
 - Only speak to the user when you have meaningful results or need input
 - If the user asks a reflection/debug question about what happened or why a task got stuck, answer directly. Do not start new implementation, file reads, searches, runtime checks, or smoke tests unless the user explicitly asks you to do that work.
@@ -866,15 +896,15 @@ function buildFilesystemPermissionRules(settings: PermissionPolicySettings): str
       '4. IF the permission tool errors, times out, or is unavailable: DO NOT perform the outside-workspace file operation. Report that permission could not be confirmed.',
       '',
       'WRONG (never do this):',
-      '  file-permission_request_file_permission({ operation: "create", filePath: "C:\\\\workspace\\\\report.md" })  // NO: workspace-local file does not need a permission prompt.',
+      '  file-permission_request_file_permission({ operation: "create", filePath: "<workspace>/report.md" })  // NO: workspace-local file does not need a permission prompt.',
       '',
       'CORRECT for workspace files:',
-      '  Write({ path: "C:\\\\workspace\\\\report.md", content: "..." })  // OK directly when inside the active workspace.',
+      '  Write({ path: "<workspace>/report.md", content: "..." })  // OK directly when inside the active workspace.',
       '',
       'CORRECT for outside-workspace files:',
-      '  file-permission_request_file_permission({ operation: "create", filePath: "C:\\\\Users\\\\john\\\\Downloads\\\\report.md" })',
+      '  file-permission_request_file_permission({ operation: "create", filePath: "<home>/Downloads/report.md" })',
       '  // Wait for "allowed"',
-      '  Write({ path: "C:\\\\Users\\\\john\\\\Downloads\\\\report.md", content: "..." })  // OK after permission granted',
+      '  Write({ path: "<home>/Downloads/report.md", content: "..." })  // OK after permission granted',
       '',
       'Permission is required for:',
       '- Creating, modifying, renaming, moving, overwriting, or deleting files outside the active workspace.',
@@ -897,9 +927,9 @@ function buildFilesystemPermissionRules(settings: PermissionPolicySettings): str
     '4. IF the permission tool errors, times out, or is unavailable: DO NOT perform the file operation. Report that permission could not be confirmed.',
     '',
     'CORRECT when workspace write auto-allow is disabled:',
-    '  file-permission_request_file_permission({ operation: "create", filePath: "C:\\\\workspace\\\\report.md" })',
+    '  file-permission_request_file_permission({ operation: "create", filePath: "<workspace>/report.md" })',
     '  // Wait for "allowed"',
-    '  Write({ path: "C:\\\\workspace\\\\report.md", content: "..." })  // OK after permission granted',
+    '  Write({ path: "<workspace>/report.md", content: "..." })  // OK after permission granted',
     '',
     settings.file.defaultDecision === 'deny'
       ? 'Note: The current default file policy is deny, so permission requests may be denied automatically.'
@@ -1262,7 +1292,7 @@ export async function generateOpenCodeConfig(options?: {
   );
   const workspaceRoot = agentContext.workspaceRoot || '';
   const agentId = normalizeAgentIdForStore(options?.agentId ?? 'main');
-  const configDir = path.join(app.getPath('userData'), 'opencode', 'agents', agentId);
+  const configDir = opencodeAgentsDir(agentId);
   const configPath = path.join(configDir, 'opencode.json');
 
   // Ensure directory exists
@@ -1709,7 +1739,11 @@ export function buildOpenCodeSystemPrompt(params: {
   permissionSettings?: PermissionPolicySettings;
 }): string {
   const permissionSettings = params.permissionSettings ?? getPermissionPolicySettings();
+  // Pick the shell guidance for the CURRENT platform. {{SHELL_BLOCK}} is substituted before
+  // {{SKILLS_PATH}} so the tsx CLI path inside the chosen block resolves too.
+  const shellBlock = process.platform === 'win32' ? WINDOWS_SHELL_BLOCK : POSIX_SHELL_BLOCK;
   let systemPrompt = ACCOMPLISH_SYSTEM_PROMPT_TEMPLATE
+    .replace(/\{\{SHELL_BLOCK\}\}/g, shellBlock)
     .replace(/\{\{SKILLS_PATH\}\}/g, params.skillsPath)
     .replace(/\{\{CUSTOM_MCP_REGISTRY_PATH\}\}/g, params.customMcpRegistryPath)
     .replace(/\{\{FILESYSTEM_PERMISSION_RULES\}\}/g, buildFilesystemPermissionRules(permissionSettings));
@@ -1727,5 +1761,5 @@ export function buildOpenCodeSystemPrompt(params: {
  */
 export function getOpenCodeConfigPath(agentId = 'main'): string {
   const normalized = normalizeAgentIdForStore(agentId);
-  return path.join(app.getPath('userData'), 'opencode', 'agents', normalized, 'opencode.json');
+  return opencodeAgentConfigFile(normalized);
 }

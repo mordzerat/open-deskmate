@@ -12,8 +12,8 @@ import type {
   HelpDocsUpdatedEvent,
 } from '@accomplish/shared';
 import { listEnabledPluginHelpDocContributions } from '../plugins/plugin-registry';
+import { helpDir } from '../app-paths';
 
-const HELP_DIR_NAME = 'help';
 const HELP_DEFAULTS_DIR_NAME = 'help-defaults';
 const HELP_INDEX_FILE = 'index.json';
 const HELP_STOCK_STATE_FILE = '.stock-state.json';
@@ -97,7 +97,7 @@ function getDefaultsDir(): string {
 }
 
 export function getHelpDocsRootDir(): string {
-  return path.join(app.getPath('userData'), HELP_DIR_NAME);
+  return helpDir();
 }
 
 function ensureDirectory(dirPath: string): void {

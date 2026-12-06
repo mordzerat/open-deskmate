@@ -6,7 +6,6 @@
  * isolated PTY process, state, and event handling.
  */
 
-import { app } from 'electron';
 import { OpenCodeAdapter, isOpenCodeCliInstalled, OpenCodeCliNotFoundError } from './adapter';
 import { getSkillsPath } from './config-generator';
 import { getNpxPath, getBundledNodePaths, getNpmPath, getNodePath } from '../utils/bundled-node';
@@ -15,6 +14,7 @@ import { spawn, spawnSync } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { detectTaskNeedsBrowser } from '../services/task-intent';
+import { devBrowserDir, devBrowserLogFile } from '../app-paths';
 import type {
   TaskConfig,
   Task,
@@ -78,7 +78,7 @@ function isSystemChromeInstalled(): boolean {
  * Passed to the server as DEV_BROWSER_DATA_DIR.
  */
 function getDevBrowserDataDir(): string {
-  return path.join(app.getPath('userData'), 'dev-browser');
+  return devBrowserDir();
 }
 
 function getDevBrowserPlaywrightDir(): string {
@@ -284,7 +284,7 @@ async function ensureDevBrowserServer(
       }
 
       const nodePath = bundledPaths?.nodePath || getNodePath();
-      const logPath = path.join(app.getPath('userData'), 'dev-browser.log');
+      const logPath = devBrowserLogFile();
       const logFd = fs.openSync(logPath, 'a');
       console.log('[TaskManager] dev-browser log file:', logPath);
 
@@ -321,7 +321,7 @@ async function ensureDevBrowserServer(
       }
     } else {
       const serverScript = path.join(devBrowserDir, 'server.sh');
-      const logPath = path.join(app.getPath('userData'), 'dev-browser.log');
+      const logPath = devBrowserLogFile();
       const logFd = fs.openSync(logPath, 'a');
       console.log('[TaskManager] dev-browser log file:', logPath);
 

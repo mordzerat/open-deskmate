@@ -2,7 +2,6 @@ import { findSubagentRunByChildTaskId } from '../store/subagentRegistry';
 import { findReusableWarmSession } from './warm-session';
 import { app, type BrowserWindow, type WebContents } from 'electron';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import type {
   OpenCodeMessage,
@@ -40,6 +39,7 @@ import { buildAttachmentsPrefix } from '../utils/file-attachments';
 import { preparePayloadForSend } from '../services/context/prepare-payload';
 import { normalizeOpenCodeUsage } from '../services/context/usage-normalize';
 import { appendSessionLogMessage } from '../services/context/session-log';
+import { ensureDir, incognitoSessionsDir, attachmentsDir } from '../app-paths';
 import { addTurnLog, updateTurnUsage } from '../store/tokenUsage';
 import { getUsageBudgetStatus } from '../store/usageBudgets';
 import { getBlockingUsageProjectBudgetStatus } from '../services/usage-projects';
@@ -150,8 +150,7 @@ function scheduleEphemeralFileCleanup(filePath: string, ttlMs = INCOGNITO_SESSIO
 }
 
 export function initDesktopEphemeralSessionLog(taskId: string): string {
-  const dir = path.join(os.tmpdir(), 'opendeskmate-incognito-sessions');
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = ensureDir(incognitoSessionsDir());
   const filePath = path.join(dir, `session-${taskId}-${Date.now()}.jsonl`);
   scheduleEphemeralFileCleanup(filePath);
   return filePath;
@@ -174,7 +173,7 @@ export function cleanupDesktopEphemeralSessionFilesOnQuit(): void {
 }
 
 function writeAttachmentsTempFile(content: string): string {
-  const tempDir = app.getPath('temp');
+  const tempDir = ensureDir(attachmentsDir());
   const tempFile = path.join(tempDir, `opencode-attachments-${Date.now()}.txt`);
   fs.writeFileSync(tempFile, content, 'utf-8');
   return tempFile;

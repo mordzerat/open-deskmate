@@ -23,6 +23,7 @@ import type {
   RuntimeHookDefinition,
 } from '@accomplish/shared';
 import { sanitizeRuntimeHookDefinition } from '../hooks/hook-registry';
+import { pluginsDir } from '../app-paths';
 
 interface PluginLifecycleStoreSchema {
   enabledById: Record<string, boolean>;
@@ -652,7 +653,7 @@ function getBundledPluginsRoot(): string {
 }
 
 function getManagedPluginsRoot(): string {
-  return path.join(app.getPath('userData'), 'plugins');
+  return pluginsDir();
 }
 
 function writeManagedPluginAuthoringFileIfMissing(filePath: string, content: string): void {

@@ -75,6 +75,7 @@ import {
 } from '../store/savedPrompts';
 import { preparePayloadForSend } from './context/prepare-payload';
 import { buildAttachmentsPrefix } from '../utils/file-attachments';
+import { webchatUploadsDir } from '../app-paths';
 import {
   isGatewayConnectorExtensionId,
   resolveGatewayConnectorExtensionConfig,
@@ -107,7 +108,7 @@ export function getWebhookLanUrls(): string[] {
   return Array.from(urls);
 }
 
-const WEBCHAT_UPLOAD_DIR = path.join(os.tmpdir(), 'open-deskmate', 'webchat-uploads');
+const WEBCHAT_UPLOAD_DIR = webchatUploadsDir();
 const MAX_WEBCHAT_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 function ensureWebchatUploadDir(): void {

@@ -12,7 +12,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { app } from 'electron';
+import { appDataRoot, workspaceRoot } from '../app-paths';
 import { getConfiguredBuildWorkspaceRoot, setConfiguredBuildWorkspaceRoot } from '../store/buildWorkspaces';
 
 export const DEFAULT_WORKSPACE_DIR_NAME = 'workspace';
@@ -20,19 +20,13 @@ export const DEFAULT_WORKSPACE_DIR_NAME = 'workspace';
 /** Files and folders the app itself creates in a workspace (memory notes and session logs). */
 const APP_CREATED_ENTRIES = new Set(['.opendeskmate', 'memory', 'MEMORY.md', 'USER.md']);
 
-/** The app data folder (userData). Falls back to the home folder when Electron is not running (tests). */
+/** The app data folder (userData), resolved by app-paths. Test-safe fallback; never the home folder. */
 export function getAppDataDir(): string {
-  try {
-    const dir = app?.getPath?.('userData');
-    if (dir) return dir;
-  } catch {
-    // Electron app not available.
-  }
-  return path.join(os.homedir(), '.opendeskmate');
+  return appDataRoot();
 }
 
 export function getDefaultAgentWorkspacesRoot(): string {
-  return path.join(getAppDataDir(), DEFAULT_WORKSPACE_DIR_NAME);
+  return workspaceRoot();
 }
 
 export function getLegacyAgentWorkspacesRoot(): string {
