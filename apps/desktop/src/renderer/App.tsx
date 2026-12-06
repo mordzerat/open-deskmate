@@ -143,11 +143,19 @@ export default function App() {
 
   const handlePermissionResponse = async (decision: 'allow' | 'allow_all' | 'deny') => {
     if (!permissionRequest) return;
-    await respondToPermission({
-      requestId: permissionRequest.id,
-      taskId: permissionRequest.taskId,
-      decision,
-    });
+    // Dismiss the modal for every decision. It previously stayed stuck after
+    // Deny (nothing in the renderer or main ever cleared the request state),
+    // blocking the UI even though the decision had been sent.
+    setPermissionRequest(null);
+    try {
+      await respondToPermission({
+        requestId: permissionRequest.id,
+        taskId: permissionRequest.taskId,
+        decision,
+      });
+    } catch (err) {
+      console.warn('Failed to send permission response:', err);
+    }
   };
 
   // Loading state
