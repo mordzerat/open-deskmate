@@ -36,31 +36,31 @@ god-component incrementally without a rewrite.
 | (PR #4, `cc9a0f7`) | Phase 4 step 3: `useBuildTerminals` hook (terminal snapshot, pane ids, ensure-on-visible, polling, tab actions) |
 | `efab23f` | Phase 4 step 3.5: runtime screenshot annotation core (565 lines, pure move) extracted to `lib/build-runtime-screenshot.ts` |
 | `37c44b4` | First renderer seam tests: 28 tests for `useBuildSections` (jsdom unit project) |
+| `53a5a6a` | SPS specs for the screenshot module (23/23 functions) |
 | (main, `a5c923d`) | SPS standard + structural validator + machine-readable `REPO_MAP.json` (see `SPS_STANDARD.md`); wave code is now spec-gated by `pnpm sps` |
+| `a8c5874` | Phase 4 step 4a: diff cluster extraction — `lib/build-diff.ts` + `BuildSideBySideDiffViewer`/`BuildUnifiedDiffViewer`; Build.tsx 16,987 → 16,257 lines (pure move, 681 lines matched mechanically) |
+| `b323972` | Seam tests for `useBuildHistory` (13) + `useBuildTerminals` (16) — 57 renderer tests total |
 
 ## Verification
 
-- E2E: 29/29 green at step 3 (was 19 failed / 10 passed before the rewrite).
-  Wave commits after step 3 are typecheck-clean; the full E2E suite is re-run
-  as one gate before the wave merges into main (CI's mac E2E job is currently
-  red on a pre-existing Node-binary checksum mismatch, unrelated to this work).
+- E2E: 29/29 green at step 3 and re-run as the batched gate before this wave
+  merged into main: **29/29 green (2.0 min), build clean**. (CI's mac E2E job
+  is separately red on a pre-existing Node-binary checksum mismatch, unrelated
+  to this work.)
 - Unit: no new failures vs baseline (57 failed / 1267 passed / 12 skipped;
-  baseline 58/1266/12 — pre-existing frontend harness noise).
+  baseline 58/1266/12 — pre-existing frontend harness noise); 57 new renderer
+  seam tests all green.
 - Typecheck clean at every gate; `pnpm sps` (Mode A) clean for every wave
-  function from `efab23f` onward (screenshot module retrofitted in the wave).
+  function (screenshot module 23/23, diff modules 21/21 specced).
 
 ## Follow-up wave (in progress)
 
-- **In flight:** diff cluster extraction (diff viewers + row/parsing helpers →
-  `lib/build-diff.ts` + `components/build/Build*DiffViewer.tsx`); SPS specs for
-  the screenshot module.
 - **Steps 4-5 (remaining):** in-page JSX sections (BuildToolbar,
   BuildHistoryDropdown, BuildTerminalSection, BuildRuntimeLogsSection,
   BuildDiffSection shell, BuildWorkspacePanel) and the task-runner /
   view-persistence hooks; shrink Build.tsx toward a composition root.
-- **Seam tests:** `useBuildSections` done (28 tests); `useBuildHistory` and
-  `useBuildTerminals` pending; pure-module tests ride along with each
-  extraction.
+- **Seam tests:** the three extracted hooks are covered (57 tests); pure-module
+  tests ride along with each further extraction.
 - **SettingsDialog.tsx:** same god-component disease; deferred to a later wave.
 
 ## Standing rules
