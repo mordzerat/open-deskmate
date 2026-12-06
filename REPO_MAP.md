@@ -92,7 +92,7 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | [scripts/repo-map.cjs](scripts/repo-map.cjs) | 346 | Generates this file and REPO_MAP.json. |  |
 | [scripts/sps-validate.cjs](scripts/sps-validate.cjs) | 369 | SPS structural validator: Mode A (changed functions) and Mode B (full repo), with baseline and JSON report support. |  |
 | [scripts/lib/function-inventory.cjs](scripts/lib/function-inventory.cjs) | 560 | Shared AST function inventory behind the SPS validator and REPO_MAP.json. |  |
-| [REPO_MAP.json](REPO_MAP.json) | 66234 | Machine-readable repo map: every in-scope function with line spans and SPS tag facts (consumed by tools and agents). |  |
+| [REPO_MAP.json](REPO_MAP.json) | 66538 | Machine-readable repo map: every in-scope function with line spans and SPS tag facts (consumed by tools and agents). |  |
 
 ## Markdown files
 
@@ -106,7 +106,7 @@ Read by people and coding agents; not loaded by the app.
 | File | Lines | What it is | Sections (line) |
 |---|---|---|---|
 | [AGENTS.md](AGENTS.md) | 224 | Guide for AI coding agents and contributors: architecture, data/secrets, conventions, rules. | Project Overview (6); Common Commands (10); Architecture (31); ·Monorepo Layout (33); ·Desktop App Structure (`apps/desktop/src/`) (39); ·IPC Communication Flow (65); ·Key Dependencies (79); Where data is stored (85); Code Conventions (102); ·Image Assets in Renderer (110); Environment Variables (127); Testing (135); Bundled Node.js (142); ·Key Files (146); ·CRITICAL: Spawning npx/node in Main Process (151); ·For MCP Server Configs (179); Key Behaviors (189); SPS (Structured Programming Specification) (197); Repository Rules (215) |
-| [BUILD_OPERATOR_MIGRATION.md](BUILD_OPERATOR_MIGRATION.md) | 59 | Strangler migration of the Build Operator surface (`apps/desktop/src/renderer/pages/Build.tsx`, | Root causes found (Phase 0 sweep) (8); Landed (25); Verification (37); Follow-up wave (not yet done) (44); Standing rules (56) |
+| [BUILD_OPERATOR_MIGRATION.md](BUILD_OPERATOR_MIGRATION.md) | 74 | Strangler migration of the Build Operator surface (`apps/desktop/src/renderer/pages/Build.tsx`, | Root causes found (Phase 0 sweep) (8); Landed (25); Verification (41); Follow-up wave (in progress) (52); Standing rules (66) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 12 | How to contribute. | Contributing (1); Contact (8) |
 | [README.md](README.md) | 452 | Main README: features, install, data location, local servers, commands, troubleshooting. | What OpenDeskmate Is For (15); Why It Differs From Openwork / OpenClaw (30); Features (43); Newer Work-OS Capabilities (80); Build Mode (94); Chat Mode (112); Project Management, Budgets, And Workboard (129); Local Servers (Strata, LM Studio, llama.cpp) (163); ·Thinking level (185); Settings (198); Subagents (214); Installation (Windows) (230); ·Option 1: Download Pre-built Release (232); ·Where your data is stored (240); ·Option 2: Build from Source (251); Development (293); ·Available Commands (310); Integrations (329); ·Messaging Connector Extensions (331); ·App Connector Extensions (358); Troubleshooting (Windows) (393); ·node-pty rebuild fails (MSB8040 error) (395); ·keytar fails to load ("OS keychain unavailable" when saving a key) (403); ·Postinstall hangs (412); Project Structure (426); Contact (440); License (449) |
 | [REPO_MAP.md](REPO_MAP.md) |  | This file. |  |
