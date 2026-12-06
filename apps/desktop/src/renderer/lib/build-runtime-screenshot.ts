@@ -114,6 +114,13 @@ export const RUNTIME_SCREENSHOT_TEXT_BOX_MIN_HEIGHT = 34;
 export const RUNTIME_SCREENSHOT_TEXT_BOX_PADDING_X = 6;
 export const RUNTIME_SCREENSHOT_TEXT_BOX_PADDING_TOP = 6;
 
+/**
+ * @sps
+ * @what Copies an annotation so later edits to the copy cannot affect the original.
+ * @params annotation - the annotation to copy.
+ * @sideEffects None.
+ * @returns A new annotation object; for `freehand` every point object is cloned as well, other annotation types hold only primitives so a shallow copy is already complete.
+ */
 export function cloneRuntimeScreenshotAnnotation(annotation: RuntimeScreenshotAnnotation): RuntimeScreenshotAnnotation {
   if (annotation.type === 'freehand') {
     return { ...annotation, points: annotation.points.map((point) => ({ ...point })) };
@@ -121,14 +128,37 @@ export function cloneRuntimeScreenshotAnnotation(annotation: RuntimeScreenshotAn
   return { ...annotation };
 }
 
+/**
+ * @sps
+ * @what Clamps a text annotation's stored box height to a usable minimum.
+ * @params annotation - the text annotation whose `height` is clamped.
+ * @sideEffects None.
+ * @returns The larger of `annotation.height` and `RUNTIME_SCREENSHOT_TEXT_BOX_MIN_HEIGHT` (34); a missing, zero or negative height falls back to the minimum.
+ */
 export function runtimeScreenshotTextBoxHeight(annotation: Extract<RuntimeScreenshotAnnotation, { type: 'text' }>): number {
   return Math.max(RUNTIME_SCREENSHOT_TEXT_BOX_MIN_HEIGHT, annotation.height || RUNTIME_SCREENSHOT_TEXT_BOX_MIN_HEIGHT);
 }
 
+/**
+ * @sps
+ * @what Clamps a text annotation's stored box width to a usable minimum.
+ * @params annotation - the text annotation whose `width` is clamped.
+ * @sideEffects None.
+ * @returns The larger of `annotation.width` and `RUNTIME_SCREENSHOT_TEXT_BOX_MIN_WIDTH` (96); a missing, zero or negative width falls back to the minimum.
+ */
 export function runtimeScreenshotTextBoxWidth(annotation: Extract<RuntimeScreenshotAnnotation, { type: 'text' }>): number {
   return Math.max(RUNTIME_SCREENSHOT_TEXT_BOX_MIN_WIDTH, annotation.width || RUNTIME_SCREENSHOT_TEXT_BOX_MIN_WIDTH);
 }
 
+/**
+ * @sps
+ * @what Word-wraps text into display lines that fit `maxWidth`, preserving explicit line breaks.
+ * @params context - canvas context used read-only to measure candidate line widths via `measureText`.
+ * @params text - the raw text; `\r?\n` separates paragraphs.
+ * @params maxWidth - maximum line width in pixels.
+ * @sideEffects Measures text via the canvas context; mutates no state.
+ * @returns One entry per output line with trailing whitespace trimmed; blank paragraphs produce empty strings, and a word wider than `maxWidth` is kept whole rather than split.
+ */
 export function runtimeScreenshotWrapTextLines(
   context: CanvasRenderingContext2D,
   text: string,
@@ -157,6 +187,13 @@ export function runtimeScreenshotWrapTextLines(
   return lines;
 }
 
+/**
+ * @sps
+ * @what Captures the editor fields that history tracks as a snapshot.
+ * @params editor - the editor state to snapshot.
+ * @sideEffects None.
+ * @returns A new snapshot whose annotations are deep-cloned (independent of later edits) and which copies the current tool, selection id and style/text control values.
+ */
 export function runtimeScreenshotEditorHistorySnapshot(editor: RuntimeScreenshotEditorState): RuntimeScreenshotEditorHistorySnapshot {
   return {
     annotations: editor.annotations.map(cloneRuntimeScreenshotAnnotation),
@@ -172,6 +209,14 @@ export function runtimeScreenshotEditorHistorySnapshot(editor: RuntimeScreenshot
   };
 }
 
+/**
+ * @sps
+ * @what Restores editor state from a history snapshot while keeping fields the snapshot does not cover.
+ * @params editor - the current editor state; supplies `baseDataUrl`, `width`, `height` and `busy`, which the snapshot leaves untouched.
+ * @params snapshot - the snapshot to apply; its annotations are cloned again and `notice` is cleared.
+ * @sideEffects None.
+ * @returns A new editor state: `editor` overlaid with the snapshot's fields, freshly cloned annotations, and `notice` reset to `null`.
+ */
 export function runtimeScreenshotEditorFromHistorySnapshot(
   editor: RuntimeScreenshotEditorState,
   snapshot: RuntimeScreenshotEditorHistorySnapshot
@@ -184,16 +229,39 @@ export function runtimeScreenshotEditorFromHistorySnapshot(
   };
 }
 
+/**
+ * @sps
+ * @what Serializes a history snapshot to a JSON string that identifies its exact content (a stable comparison key).
+ * @params snapshot - the snapshot to serialize.
+ * @sideEffects None.
+ * @returns The JSON serialization of `snapshot`.
+ */
 export function runtimeScreenshotHistorySnapshotKey(snapshot: RuntimeScreenshotEditorHistorySnapshot): string {
   return JSON.stringify(snapshot);
 }
 
+/**
+ * @sps
+ * @what Maps a line style to the canvas dash pattern for a given stroke width.
+ * @params style - the line style ('solid', 'dashed' or 'dotted').
+ * @params width - the stroke width in pixels the dash lengths scale with.
+ * @sideEffects None.
+ * @returns `[dash, gap]` for 'dashed' (`[max(4, 4 * width), max(3, 2.5 * width)]`) or 'dotted' (`[max(1, width), max(3, 2.5 * width)]`), or an empty array for 'solid'.
+ */
 export function runtimeScreenshotDashPattern(style: RuntimeScreenshotLineStyle, width: number): number[] {
   if (style === 'dashed') return [Math.max(4, width * 4), Math.max(3, width * 2.5)];
   if (style === 'dotted') return [Math.max(1, width), Math.max(3, width * 2.5)];
   return [];
 }
 
+/**
+ * @sps
+ * @what Configures the canvas context to stroke an outline in the given line style.
+ * @params context - the canvas context to configure.
+ * @params style - the line style to apply ('solid', 'dashed' or 'dotted').
+ * @params width - the stroke width in pixels the dash pattern is derived from.
+ * @sideEffects Mutates `context`: sets `lineCap` and `lineJoin` to 'round' and replaces the current line dash via `setLineDash`.
+ */
 export function applyRuntimeScreenshotStrokeStyle(
   context: CanvasRenderingContext2D,
   style: RuntimeScreenshotLineStyle,
@@ -204,6 +272,16 @@ export function applyRuntimeScreenshotStrokeStyle(
   context.setLineDash(runtimeScreenshotDashPattern(style, width));
 }
 
+/**
+ * @sps
+ * @what Appends a triangle path across the bounding box of two opposite corners: apex at the top-center, base along the bottom edge.
+ * @params context - the canvas context whose current path receives the triangle.
+ * @params x1 - first corner x coordinate.
+ * @params y1 - first corner y coordinate.
+ * @params x2 - second corner x coordinate.
+ * @params y2 - second corner y coordinate.
+ * @sideEffects Mutates `context` by adding the triangle subpath (moveTo/lineTo/closePath) to its current path; nothing is painted and `beginPath` is not called.
+ */
 export function runtimeScreenshotTrianglePath(
   context: CanvasRenderingContext2D,
   x1: number,
@@ -221,6 +299,18 @@ export function runtimeScreenshotTrianglePath(
   context.closePath();
 }
 
+/**
+ * @sps
+ * @what Paints a filled triangular arrowhead at the end of a line, pointing along the line's direction.
+ * @params context - the canvas context to paint onto.
+ * @params x1 - line start x coordinate (defines the arrow direction).
+ * @params y1 - line start y coordinate.
+ * @params x2 - line end x coordinate; the arrowhead tip is placed here.
+ * @params y2 - line end y coordinate.
+ * @params color - fill color of the arrowhead.
+ * @params width - the line's stroke width; the head size is `max(8, 4 * width)`.
+ * @sideEffects Paints a filled triangle onto `context`; context state is saved and restored around the draw, and the line dash is cleared for it.
+ */
 export function drawRuntimeScreenshotArrowHead(
   context: CanvasRenderingContext2D,
   x1: number,
@@ -244,6 +334,13 @@ export function drawRuntimeScreenshotArrowHead(
   context.restore();
 }
 
+/**
+ * @sps
+ * @what Computes the padded axis-aligned bounding box of an annotation in canvas pixels.
+ * @params annotation - the annotation to measure.
+ * @sideEffects None.
+ * @returns `{ left, top, right, bottom }`: freehand boxes span the point extremes plus `max(8, strokeWidth + 4)` padding; text boxes use the clamped box size placed at the text position with the text-box padding constants; shapes and connectors span their corner points expanded by `max(6, strokeWidth + 3)`.
+ */
 export function runtimeScreenshotAnnotationBounds(annotation: RuntimeScreenshotAnnotation): {
   left: number;
   top: number;
@@ -279,6 +376,18 @@ export function runtimeScreenshotAnnotationBounds(annotation: RuntimeScreenshotA
   };
 }
 
+/**
+ * @sps
+ * @what Computes the shortest distance from a point to a line segment.
+ * @params x - the point's x coordinate.
+ * @params y - the point's y coordinate.
+ * @params x1 - segment start x coordinate.
+ * @params y1 - segment start y coordinate.
+ * @params x2 - segment end x coordinate.
+ * @params y2 - segment end y coordinate.
+ * @sideEffects None.
+ * @returns The distance in pixels; a zero-length segment degrades to the distance to its single point.
+ */
 export function runtimeScreenshotPointToSegmentDistance(
   x: number,
   y: number,
@@ -294,6 +403,14 @@ export function runtimeScreenshotPointToSegmentDistance(
   return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
 }
 
+/**
+ * @sps
+ * @what Computes the Euclidean distance between two points.
+ * @params first - the first point.
+ * @params second - the second point.
+ * @sideEffects None.
+ * @returns The straight-line distance between `first` and `second`.
+ */
 export function runtimeScreenshotPointDistance(
   first: { x: number; y: number },
   second: { x: number; y: number }
@@ -301,6 +418,14 @@ export function runtimeScreenshotPointDistance(
   return Math.hypot(second.x - first.x, second.y - first.y);
 }
 
+/**
+ * @sps
+ * @what Appends new freehand samples to an existing point list, dropping near-duplicates and smoothing fast movement with interpolated points.
+ * @params existingPoints - points recorded so far; not mutated.
+ * @params nextPoints - newly sampled points to append; not mutated.
+ * @sideEffects None.
+ * @returns When `nextPoints` is empty, the original `existingPoints` array itself; otherwise a new array with samples closer than 1.25 px to the previous point dropped and jumps over 8 px subdivided into roughly 5 px steps.
+ */
 export function appendRuntimeScreenshotFreehandPoints(
   existingPoints: Array<{ x: number; y: number }>,
   nextPoints: Array<{ x: number; y: number }>
@@ -326,6 +451,14 @@ export function appendRuntimeScreenshotFreehandPoints(
   return points;
 }
 
+/**
+ * @sps
+ * @what Tests whether a point hits an annotation, using stroke-distance hit regions for connectors and freehand strokes and padded bounds for the rest.
+ * @params annotation - the annotation to test against.
+ * @params point - the point in canvas coordinates.
+ * @sideEffects None.
+ * @returns True when the point is inside the annotation's padded bounds and hits it: connectors and freehand strokes require a point-to-segment distance of at most `max(10, strokeWidth + 6)` (a one-point freehand hits anywhere inside its bounds); shapes and text hit anywhere inside their padded bounds.
+ */
 export function runtimeScreenshotAnnotationContainsPoint(
   annotation: RuntimeScreenshotAnnotation,
   point: { x: number; y: number }
@@ -348,6 +481,14 @@ export function runtimeScreenshotAnnotationContainsPoint(
   return true;
 }
 
+/**
+ * @sps
+ * @what Computes the resize handle positions of an annotation: connector start/end endpoints, the four normalized corner handles of a shape, or an empty list for freehand and text annotations.
+ * @params annotation - the annotation to inspect.
+ * @sideEffects None.
+ * @returns Handle id plus [x, y] pairs in annotation space; empty for freehand/text.
+ * @invariants Shape handles use normalized min/max corners, so they are stable regardless of the original drag direction.
+ */
 export function runtimeScreenshotResizeHandlePoints(annotation: RuntimeScreenshotAnnotation): Array<[RuntimeScreenshotResizeHandle, number, number]> {
   if (annotation.type === 'connector') {
     return [
@@ -369,6 +510,15 @@ export function runtimeScreenshotResizeHandlePoints(annotation: RuntimeScreensho
   ];
 }
 
+/**
+ * @sps
+ * @what Finds the resize handle under a point, if any: freehand and text annotations have no handles; connector endpoints hit within a circular tolerance, shape corners within a square tolerance; the first matching handle wins.
+ * @params annotation - the annotation to test.
+ * @params point - the cursor point in annotation space.
+ * @params tolerance - hit radius (circular for connector handles, per-axis for shape corners).
+ * @sideEffects None.
+ * @returns The hit handle id, or null when no handle is under the point.
+ */
 export function runtimeScreenshotResizeHandleAtPoint(
   annotation: RuntimeScreenshotAnnotation,
   point: { x: number; y: number },
@@ -387,6 +537,15 @@ export function runtimeScreenshotResizeHandleAtPoint(
   return null;
 }
 
+/**
+ * @sps
+ * @what Returns a copy of an annotation resized so the dragged handle follows `point`: connector start/end move one endpoint; shape corners move the matching edge coordinate while the opposite corner stays fixed; freehand, text and non-applicable handles return the annotation unchanged.
+ * @params annotation - the annotation to resize.
+ * @params handle - the handle being dragged.
+ * @params point - the new position of the dragged handle.
+ * @sideEffects None.
+ * @returns A new annotation object (the input is never mutated); the same reference when the handle does not apply.
+ */
 export function resizeRuntimeScreenshotAnnotation(
   annotation: RuntimeScreenshotAnnotation,
   handle: RuntimeScreenshotResizeHandle,
@@ -421,6 +580,15 @@ export function resizeRuntimeScreenshotAnnotation(
   return { ...annotation, ...patch };
 }
 
+/**
+ * @sps
+ * @what Returns a copy of an annotation translated by (dx, dy): every freehand point, the text box origin, or both shape/connector endpoints are shifted.
+ * @params annotation - the annotation to move.
+ * @params dx - horizontal shift.
+ * @params dy - vertical shift.
+ * @sideEffects None.
+ * @returns A new translated annotation; the input is not mutated.
+ */
 export function offsetRuntimeScreenshotAnnotation(
   annotation: RuntimeScreenshotAnnotation,
   dx: number,
@@ -435,6 +603,14 @@ export function offsetRuntimeScreenshotAnnotation(
   return { ...annotation, x1: annotation.x1 + dx, y1: annotation.y1 + dy, x2: annotation.x2 + dx, y2: annotation.y2 + dy };
 }
 
+/**
+ * @sps
+ * @what Creates a duplicate of an annotation, offset diagonally by `offset` pixels on both axes and given a fresh unique id.
+ * @params annotation - the annotation to duplicate (deep-cloned first, so the copy is independent).
+ * @params offset - diagonal shift applied to both axes.
+ * @sideEffects Reads the system clock and the random number generator to build the new id.
+ * @returns A new annotation with a unique `copy_<timestamp>_<random>` id; geometry equals the input shifted by (offset, offset).
+ */
 export function duplicateRuntimeScreenshotAnnotation(annotation: RuntimeScreenshotAnnotation, offset: number): RuntimeScreenshotAnnotation {
   return {
     ...offsetRuntimeScreenshotAnnotation(cloneRuntimeScreenshotAnnotation(annotation), offset, offset),
@@ -442,6 +618,13 @@ export function duplicateRuntimeScreenshotAnnotation(annotation: RuntimeScreensh
   } as RuntimeScreenshotAnnotation;
 }
 
+/**
+ * @sps
+ * @what Derives the editor control-panel values that match an annotation: text boxes contribute fill color, a stroke width derived from the font size (minimum 1) and the text; shapes contribute outline, fill and stroke settings; connectors and freehand contribute outline and stroke settings.
+ * @params annotation - the annotation to derive controls from.
+ * @sideEffects None.
+ * @returns A partial editor-state patch suitable for syncing the toolbar controls when the annotation is selected.
+ */
 export function runtimeScreenshotControlPatchForAnnotation(annotation: RuntimeScreenshotAnnotation): Partial<RuntimeScreenshotEditorState> {
   if (annotation.type === 'text') {
     return {
@@ -468,6 +651,16 @@ export function runtimeScreenshotControlPatchForAnnotation(annotation: RuntimeSc
   };
 }
 
+/**
+ * @sps
+ * @what Renders every annotation of the editor state onto a canvas context — freehand polylines, filled/outlined shapes, connectors (with arrow heads) and clipped wrapped text — optionally drawing the dashed selection rectangle and resize handles around the selected annotation, skipping the annotation with `hiddenAnnotationId`.
+ * @params context - the 2D canvas context to draw onto.
+ * @params editor - the editor state whose annotations and selection are rendered.
+ * @params showSelection - when true (default), draws selection visuals for the selected annotation.
+ * @params hiddenAnnotationId - id of an annotation to skip (e.g. one being edited inline); null by default.
+ * @sideEffects Mutates the given canvas context (paths, colors, line dash, font) and draws pixels; does not mutate `editor`.
+ * @returns None.
+ */
 export function drawRuntimeScreenshotAnnotations(
   context: CanvasRenderingContext2D,
   editor: RuntimeScreenshotEditorState,
