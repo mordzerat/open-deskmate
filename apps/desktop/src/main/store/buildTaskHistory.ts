@@ -1,6 +1,8 @@
 import Store from 'electron-store';
 import { randomUUID } from 'crypto';
 import type {
+  BuildSessionLifecycleStatus,
+  BuildSessionRun,
   BuildTaskHistoryListInput,
   BuildTaskHistoryStoreSchema,
   BuildTaskSession,
@@ -438,4 +440,74 @@ export function getBuildTaskSessionTaskIds(sessionId: string): string[] {
     .map((run) => run.taskId)
     .filter((taskId): taskId is string => typeof taskId === 'string' && taskId.length > 0);
   return Array.from(new Set(ids));
+}
+
+export interface BuildTaskCompletionRecord {
+  taskId: string;
+  agentId: string;
+  prompt: string;
+  status: 'completed' | 'failed' | 'interrupted';
+}
+
+/**
+ * Task-lifecycle contract: record that a task finished (chat or build surface) in the
+ * Build task history registry so the Build Operator surface reflects it without a
+ * remount. If a session already has a run for this task, its run and lifecycle status
+ * are updated; otherwise a session is created for it. Best-effort: callers wrap this
+ * in try/catch so a history failure never breaks task finalization.
+ */
+export function recordTaskCompletionForBuildHistory(input: BuildTaskCompletionRecord): void {
+  const taskId = normalizeText(input.taskId);
+  if (!taskId) return;
+  const now = new Date().toISOString();
+  const lifecycle: BuildSessionLifecycleStatus =
+    input.status === 'completed' ? 'completed' : input.status === 'failed' ? 'failed' : 'interrupted';
+
+  const existing = Object.values(getSessionMap()).find((session) =>
+    (session.runs ?? []).some((run) => run.taskId === taskId)
+  );
+
+  if (existing) {
+    const runs = (existing.runs ?? []).slice();
+    const index = runs.findIndex((run) => run.taskId === taskId);
+    const run: BuildSessionRun = index >= 0
+      ? { ...runs[index], status: input.status, completedAt: now }
+      : { id: randomUUID(), taskId, status: input.status, startedAt: now, completedAt: now };
+    if (index >= 0) {
+      runs[index] = run;
+    } else {
+      runs.push(run);
+    }
+    withSessions((sessions) => {
+      const current = sessions[existing.id];
+      if (!current) return;
+      current.runs = runs.slice(-50);
+      current.activeRunId = run.id;
+      current.lifecycleStatus = lifecycle;
+      current.updatedAt = now;
+      current.lastActivityAt = now;
+    });
+    return;
+  }
+
+  const session = createBuildTaskSession({
+    agentId: input.agentId,
+    titleSourcePrompt: input.prompt,
+    goalPrompt: input.prompt,
+    workspaceRelativePath: '.',
+  });
+  const run: BuildSessionRun = {
+    id: randomUUID(),
+    taskId,
+    status: input.status,
+    startedAt: now,
+    completedAt: now,
+  };
+  withSessions((sessions) => {
+    const current = sessions[session.id];
+    if (!current) return;
+    current.runs = [run];
+    current.activeRunId = run.id;
+    current.lifecycleStatus = lifecycle;
+  });
 }

@@ -104,11 +104,18 @@ test.describe('Build Operator', () => {
     await homePage.enterTask(TEST_SCENARIOS.SUCCESS.keyword);
     await homePage.submitTask();
 
-    // Wait for the real completion message (no status-badge testid exists anymore).
-    await window
-      .getByText(/task completed successfully/i)
-      .first()
-      .waitFor({ state: 'visible', timeout: 90000 });
+    // Wait for completion. Two signals exist on the real-API path: the success
+    // message bubble (sometimes not rendered) and the top-bar status pill.
+    await Promise.race([
+      window
+        .getByText(/task completed successfully/i)
+        .first()
+        .waitFor({ state: 'visible', timeout: 90000 }),
+      window
+        .getByText('Completed', { exact: true })
+        .first()
+        .waitFor({ state: 'visible', timeout: 90000 }),
+    ]);
 
     // Switch to Build Mode and open history WITHOUT any remount workaround.
     await gotoHash(window, '#/build');

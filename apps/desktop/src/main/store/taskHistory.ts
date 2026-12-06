@@ -2,6 +2,7 @@ import Store from 'electron-store';
 import fs from 'fs';
 import type { Task, TaskActivityEvent, TaskMessage, TaskStatus } from '@accomplish/shared';
 import { getDefaultAgentId } from './agents';
+import { recordTaskCompletionForBuildHistory } from './buildTaskHistory';
 
 /**
  * Task entry stored in history
@@ -419,6 +420,7 @@ export function updateTaskStatus(
       incognito.task.completedAt = completedAt;
     }
     touchIncognitoTask(taskId);
+    recordTerminalStatusForBuildHistory(incognito.task, status);
     return;
   }
 
@@ -431,6 +433,29 @@ export function updateTaskStatus(
       tasks[taskIndex].completedAt = completedAt;
     }
     schedulePersist([...tasks]);
+    recordTerminalStatusForBuildHistory(tasks[taskIndex], status);
+  }
+}
+
+/**
+ * Task-lifecycle contract (single seam): every path that finalizes a task
+ * (real runtime, mock E2E flow, services) funnels through updateTaskStatus, so
+ * terminal statuses are mirrored into the Build task history registry here.
+ * Best-effort: a history failure must never break status updates.
+ */
+function recordTerminalStatusForBuildHistory(task: StoredTask, status: TaskStatus): void {
+  if (status !== 'completed' && status !== 'failed' && status !== 'interrupted') return;
+  // Subagent/helper tasks are internal; they must not surface as user Build history.
+  if (task.hiddenFromHistory || task.parentTaskId) return;
+  try {
+    recordTaskCompletionForBuildHistory({
+      taskId: task.id,
+      agentId: task.agentId || getDefaultAgentId(),
+      prompt: task.prompt,
+      status,
+    });
+  } catch (err) {
+    console.warn('[BuildHistory] completion record failed:', err);
   }
 }
 

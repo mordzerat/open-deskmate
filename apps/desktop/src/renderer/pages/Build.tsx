@@ -5356,6 +5356,18 @@ export default function BuildPage() {
     }
   }, [accomplish, activeAgentId, historyQuery]);
 
+  // Task-lifecycle contract: refresh the history list live when any task completes,
+  // instead of relying on page-local polling alone.
+  useEffect(() => {
+    if (!activeAgentId) return;
+    const unsubscribe = accomplish.onTaskUpdate((event) => {
+      if (event?.type === 'complete') {
+        void refreshHistorySessions();
+      }
+    });
+    return unsubscribe;
+  }, [accomplish, activeAgentId, refreshHistorySessions]);
+
   const assignBuildUsageProject = useCallback(async (projectId: string | null) => {
     setSelectedUsageProject('build', projectId);
     if (!activeHistorySessionId) return;
