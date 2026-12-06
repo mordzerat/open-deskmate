@@ -91,10 +91,18 @@ function resolveBuiltinKeywords(
 
 export async function startVoiceWakeService(): Promise<void> {
   if (running || stopping) return;
-  if (process.platform !== 'win32') return;
 
   const config = getVoiceWakeConfig();
   if (!config.enabled) return;
+
+  if (process.platform !== 'win32') {
+    // Surface a reason instead of failing silently: the user enabled voice wake, but the
+    // wake-word engine this service uses is Windows-only.
+    const msg = 'Voice wake is only available on Windows.';
+    console.warn('[VoiceWake]', msg);
+    broadcastError(msg);
+    return;
+  }
 
   const accessKey = (await getVoiceWakeAccessKey()) || process.env.PICOVOICE_ACCESS_KEY;
   if (!accessKey) {

@@ -190,9 +190,9 @@ async function installPlaywrightChromium(
  *
  * If neither system Chrome nor Playwright is installed, downloads Playwright first.
  *
- * Note: We don't check if server is already running via fetch() because
- * that triggers macOS "Local Network" permission dialog. Instead, we just
- * spawn server.sh which handles the "already running" case internally.
+ * Note: A quick fetch() probe skips the spawn when the server is already running. The server is
+ * started with the bundled Node + tsx CLI on every platform (no shell script), and it handles the
+ * "already running" case internally.
  */
 async function ensureDevBrowserServer(
   onProgress?: (progress: { stage: string; message?: string }) => void
@@ -260,93 +260,77 @@ async function ensureDevBrowserServer(
     spawnEnv.DEV_BROWSER_DATA_DIR = getDevBrowserDataDir();
     spawnEnv.DEV_BROWSER_PROFILE = getBrowserProfile();
 
-    if (process.platform === 'win32') {
-      const nodeModulesDir = path.join(devBrowserDir, 'node_modules');
-      if (!fs.existsSync(nodeModulesDir)) {
-        console.log('[TaskManager] dev-browser dependencies not found. Installing...');
-        const npmPath = getNpmPath();
-        const installResult = spawnSync(npmPath, ['install'], {
-          cwd: devBrowserDir,
-          env: spawnEnv,
-          shell: true,
-          stdio: 'inherit',
-          windowsHide: true,
-        });
-        if (installResult.status !== 0) {
-          console.warn('[TaskManager] dev-browser npm install failed; server may not start.');
-        }
-      }
-
-      const tsxCli = resolveTsxCli(devBrowserDir);
-      if (!tsxCli) {
-        console.error('[TaskManager] tsx CLI not found in dev-browser node_modules.');
-        throw new Error('tsx CLI not found in dev-browser node_modules. Run: npm install in the dev-browser skill folder');
-      }
-
-      const nodePath = bundledPaths?.nodePath || getNodePath();
-      const logPath = devBrowserLogFile();
-      const logFd = fs.openSync(logPath, 'a');
-      console.log('[TaskManager] dev-browser log file:', logPath);
-
-      const child = spawn(nodePath, [tsxCli, serverScriptPath], {
-        detached: true,
-        stdio: ['ignore', logFd, logFd],
+    // Install dependencies if missing (all platforms).
+    const nodeModulesDir = path.join(devBrowserDir, 'node_modules');
+    if (!fs.existsSync(nodeModulesDir)) {
+      console.log('[TaskManager] dev-browser dependencies not found. Installing...');
+      const npmPath = getNpmPath();
+      const installResult = spawnSync(npmPath, ['install'], {
         cwd: devBrowserDir,
         env: spawnEnv,
+        shell: true,
+        stdio: 'inherit',
         windowsHide: true,
       });
-      devBrowserChildPid = child.pid ?? null;
-      fs.closeSync(logFd);
+      if (installResult.status !== 0) {
+        console.warn('[TaskManager] dev-browser npm install failed; server may not start.');
+      }
+    }
 
-      // Track if child exits early (before server is ready)
-      let earlyExit = false;
-      let exitCode: number | null = null;
-      child.on('error', (error) => {
-        console.error('[TaskManager] Failed to spawn dev-browser server:', error);
+    const tsxCli = resolveTsxCli(devBrowserDir);
+    if (!tsxCli) {
+      console.error('[TaskManager] tsx CLI not found in dev-browser node_modules.');
+      throw new Error('tsx CLI not found in dev-browser node_modules. Run: npm install in the dev-browser skill folder');
+    }
+
+    // Start the server with the bundled Node + tsx CLI on EVERY platform. This replaces the old
+    // POSIX path that spawned server.sh (bash): bash does not exist on Windows, so browser
+    // automation could not start there, and minimal Linux images without bash failed the same way.
+    const nodePath = bundledPaths?.nodePath || getNodePath();
+    const logPath = devBrowserLogFile();
+    const logFd = fs.openSync(logPath, 'a');
+    console.log('[TaskManager] dev-browser log file:', logPath);
+
+    const child = spawn(nodePath, [tsxCli, serverScriptPath], {
+      detached: true,
+      stdio: ['ignore', logFd, logFd],
+      cwd: devBrowserDir,
+      env: spawnEnv,
+      windowsHide: true,
+    });
+    devBrowserChildPid = child.pid ?? null;
+    fs.closeSync(logFd);
+
+    // Track if child exits early (before server is ready)
+    let earlyExit = false;
+    let exitCode: number | null = null;
+    child.on('error', (error) => {
+      console.error('[TaskManager] Failed to spawn dev-browser server:', error);
+      earlyExit = true;
+    });
+    child.on('exit', (code) => {
+      exitCode = code;
+      if (code !== 0 && code !== null) {
+        console.error(`[TaskManager] dev-browser server exited early with code ${code}`);
         earlyExit = true;
-      });
-      child.on('exit', (code) => {
-        exitCode = code;
-        if (code !== 0 && code !== null) {
-          console.error(`[TaskManager] dev-browser server exited early with code ${code}`);
-          earlyExit = true;
-        }
-      });
-      child.unref();
-
-      // Give the process a moment to fail fast if there's a startup error
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      if (earlyExit) {
-        throw new Error(`dev-browser server failed to start (exit code: ${exitCode}). Check ${logPath} for details.`);
       }
-    } else {
-      const serverScript = path.join(devBrowserDir, 'server.sh');
-      const logPath = devBrowserLogFile();
-      const logFd = fs.openSync(logPath, 'a');
-      console.log('[TaskManager] dev-browser log file:', logPath);
+    });
+    child.unref();
 
-      const child = spawn('bash', [serverScript], {
-        detached: true,
-        stdio: ['ignore', logFd, logFd],
-        cwd: devBrowserDir,
-        env: spawnEnv,
-        windowsHide: true,
-      });
-      fs.closeSync(logFd);
-      devBrowserChildPid = child.pid ?? null;
-      child.on('error', (error) => {
-        console.error('[TaskManager] Failed to spawn dev-browser server:', error);
-      });
-      child.unref();
+    // Give the process a moment to fail fast if there's a startup error
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (earlyExit) {
+      throw new Error(`dev-browser server failed to start (exit code: ${exitCode}). Check ${logPath} for details.`);
     }
 
     console.log('[TaskManager] Dev-browser server spawn initiated');
 
-    if (process.platform === 'win32') {
-      const ready = await waitForDevBrowserServer(onProgress);
-      if (!ready) {
-        throw new Error('dev-browser server failed to start');
-      }
+    // Wait for readiness on every platform so a failed start throws (the caller then continues
+    // the task without browser automation and tells the user), instead of returning success and
+    // letting the agent's first browser call hang.
+    const ready = await waitForDevBrowserServer(onProgress);
+    if (!ready) {
+      throw new Error('dev-browser server failed to start');
     }
   } catch (error) {
     console.error('[TaskManager] Failed to start dev-browser server:', error);

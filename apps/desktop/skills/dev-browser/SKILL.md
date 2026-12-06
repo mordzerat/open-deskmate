@@ -21,11 +21,14 @@ Two modes available. Ask the user if unclear which to use.
 
 Launches a new Chromium browser for fresh automation sessions.
 
+In the desktop app the server is started automatically - do not start it yourself. For standalone
+or development use, run the server directly with Node (works on every OS):
+
 ```bash
-./skills/dev-browser/server.sh &
+cd skills/dev-browser && npx tsx scripts/start-server.ts
 ```
 
-Add `--headless` flag if user requests it. **Wait for the `Ready` message before running scripts.**
+Add `--headless` if user requests it. **Wait for the `Ready` message before running scripts.**
 
 ### Extension Mode
 
