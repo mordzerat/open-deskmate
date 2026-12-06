@@ -38,16 +38,16 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | `apps/desktop/__tests__/` | Vitest unit and integration tests. |
 | `packages/shared/` | Shared TypeScript types used by main and renderer. |
 | `docs/` | Design and feature notes. |
-| `scripts/` | Repo-level scripts (this map's generator). |
+| `scripts/` | Repo-level scripts: the repo map generator, the SPS validator and the shared function inventory. |
 
 ## Key files
 
 | File | Lines | Purpose | Where (symbol:line) |
 |---|---|---|---|
-| [package.json](package.json) | 71 | Root workspace scripts (dev, build, typecheck, repo-map). | `dev:13`, `dev:clean:14`, `build:15`, `build:desktop:16`, `lint:17`, `typecheck:18`, `clean:19`, `repo-map:20` |
+| [package.json](package.json) | 73 | Root workspace scripts (dev, build, typecheck, repo-map). | `dev:13`, `dev:clean:14`, `build:15`, `build:desktop:16`, `lint:17`, `typecheck:18`, `clean:19`, `repo-map:20`, `sps:21`, `sps:full:22` |
 | [pnpm-workspace.yaml](pnpm-workspace.yaml) | 4 | Workspace package list. |  |
 | [.gitignore](.gitignore) | 102 | Ignored files, including local agent notes (CLAUDE.md) and dev data (.dev-data/). |  |
-| [.github/workflows/ci.yml](.github/workflows/ci.yml) | 164 | CI: install (frozen lockfile), typecheck, tests. | `job unit-tests:25`, `job integration-tests:56`, `job typecheck:88`, `job e2e-tests:112` |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | 210 | CI: install (frozen lockfile), typecheck, tests. | `job unit-tests:29`, `job integration-tests:60`, `job typecheck:92`, `job sps-validation:116`, `job e2e-tests:158` |
 | [.github/workflows/commitlint.yml](.github/workflows/commitlint.yml) | 36 | Checks that PR titles follow conventional commits. | `job validate-pr-title:11` |
 | [.github/workflows/release.yml](.github/workflows/release.yml) | 136 | Release build workflow. | `job build-mac-arm64:20`, `job create-release:86` |
 | [apps/desktop/package.json](apps/desktop/package.json) | 281 | Desktop scripts, dependencies and electron-builder config (installer, portable, asar). | `postinstall:10`, `dev:11`, `dev:clean:12`, `build:13`, `build:win:14`, `build:win:portable:15`, `build:electron:16`, `build:unpack:17`, `opencode:smoke:18`, `package:19`, `package:mac:20`, `release:21`, `release:mac:22`, `preview:23`, `typecheck:24`, `lint:25`, `clean:26`, `download:nodejs:27`, `test:28`, `test:unit:29`, `test:integration:30`, `test:coverage:31`, `test:watch:32`, `test:e2e:33`, `test:e2e:ui:34`, `test:e2e:debug:35`, `test:e2e:fast:36`, `test:e2e:integration:37`, `test:e2e:report:38` |
@@ -89,7 +89,10 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | [apps/desktop/scripts/package.cjs](apps/desktop/scripts/package.cjs) | 216 | electron-builder wrapper used by the build scripts. |  |
 | [apps/desktop/e2e/playwright.config.ts](apps/desktop/e2e/playwright.config.ts) | 48 | Playwright projects and settings. |  |
 | [apps/desktop/e2e/fixtures/electron-app.ts](apps/desktop/e2e/fixtures/electron-app.ts) | 67 | Launches the built app per test with a temporary --user-data-dir. | `test:25` |
-| [scripts/repo-map.cjs](scripts/repo-map.cjs) | 284 | Generates this file. |  |
+| [scripts/repo-map.cjs](scripts/repo-map.cjs) | 346 | Generates this file and REPO_MAP.json. |  |
+| [scripts/sps-validate.cjs](scripts/sps-validate.cjs) | 369 | SPS structural validator: Mode A (changed functions) and Mode B (full repo), with baseline and JSON report support. |  |
+| [scripts/lib/function-inventory.cjs](scripts/lib/function-inventory.cjs) | 560 | Shared AST function inventory behind the SPS validator and REPO_MAP.json. |  |
+| [REPO_MAP.json](REPO_MAP.json) | 66234 | Machine-readable repo map: every in-scope function with line spans and SPS tag facts (consumed by tools and agents). |  |
 
 ## Markdown files
 
@@ -102,10 +105,12 @@ Read by people and coding agents; not loaded by the app.
 
 | File | Lines | What it is | Sections (line) |
 |---|---|---|---|
-| [AGENTS.md](AGENTS.md) | 203 | Guide for AI coding agents and contributors: architecture, data/secrets, conventions, rules. | Project Overview (6); Common Commands (10); Architecture (29); ·Monorepo Layout (31); ·Desktop App Structure (`apps/desktop/src/`) (37); ·IPC Communication Flow (63); ·Key Dependencies (77); Where data is stored (83); Code Conventions (100); ·Image Assets in Renderer (108); Environment Variables (125); Testing (133); Bundled Node.js (140); ·Key Files (144); ·CRITICAL: Spawning npx/node in Main Process (149); ·For MCP Server Configs (177); Key Behaviors (187); Repository Rules (195) |
+| [AGENTS.md](AGENTS.md) | 224 | Guide for AI coding agents and contributors: architecture, data/secrets, conventions, rules. | Project Overview (6); Common Commands (10); Architecture (31); ·Monorepo Layout (33); ·Desktop App Structure (`apps/desktop/src/`) (39); ·IPC Communication Flow (65); ·Key Dependencies (79); Where data is stored (85); Code Conventions (102); ·Image Assets in Renderer (110); Environment Variables (127); Testing (135); Bundled Node.js (142); ·Key Files (146); ·CRITICAL: Spawning npx/node in Main Process (151); ·For MCP Server Configs (179); Key Behaviors (189); SPS (Structured Programming Specification) (197); Repository Rules (215) |
+| [BUILD_OPERATOR_MIGRATION.md](BUILD_OPERATOR_MIGRATION.md) | 59 | Strangler migration of the Build Operator surface (`apps/desktop/src/renderer/pages/Build.tsx`, | Root causes found (Phase 0 sweep) (8); Landed (25); Verification (37); Follow-up wave (not yet done) (44); Standing rules (56) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 12 | How to contribute. | Contributing (1); Contact (8) |
 | [README.md](README.md) | 452 | Main README: features, install, data location, local servers, commands, troubleshooting. | What OpenDeskmate Is For (15); Why It Differs From Openwork / OpenClaw (30); Features (43); Newer Work-OS Capabilities (80); Build Mode (94); Chat Mode (112); Project Management, Budgets, And Workboard (129); Local Servers (Strata, LM Studio, llama.cpp) (163); ·Thinking level (185); Settings (198); Subagents (214); Installation (Windows) (230); ·Option 1: Download Pre-built Release (232); ·Where your data is stored (240); ·Option 2: Build from Source (251); Development (293); ·Available Commands (310); Integrations (329); ·Messaging Connector Extensions (331); ·App Connector Extensions (358); Troubleshooting (Windows) (393); ·node-pty rebuild fails (MSB8040 error) (395); ·keytar fails to load ("OS keychain unavailable" when saving a key) (403); ·Postinstall hangs (412); Project Structure (426); Contact (440); License (449) |
 | [REPO_MAP.md](REPO_MAP.md) |  | This file. |  |
+| [SPS_STANDARD.md](SPS_STANDARD.md) | 198 | Structured Programming Specification standard: required and conditional SPS tags, agent rules, validator modes and the machine-readable function inventory. | Mandatory requirements (13); Required documentation (18); Conditional documentation (26); Format (35); Scope (64); Agent rules (89); Completion criteria (105); Validation (112); ·Mode A — Incremental validation (135); ·Mode B — Full validation (151); ·CI (178); Machine-readable inventory (185) |
 | [apps/desktop/e2e/README.md](apps/desktop/e2e/README.md) | 190 | This directory contains the E2E test infrastructure for the Open Deskmate desktop app using Playwright. | Structure (5); Fixtures (16); ·electron-app.ts (18); Page Objects (29); ·HomePage (31); ·ExecutionPage (41); ·SettingsPage (54); Utilities (68); ·screenshots.ts (70); Usage Example (93); Running Tests (124); Writing Tests (150); Best Practices (182) |
 | [docs/DESIGN.md](docs/DESIGN.md) | 173 | This design system is built to evoke the feeling of a highly capable, always-available digital colleague. The brand personality is **Intelligent,... | Brand & Style (103); Colors (109); Typography (119); Layout & Spacing (129); Elevation & Depth (137); Shapes (145); Components (155); ·Buttons (157); ·Cards (160); ·Input Fields (163); ·AI "Pulse" Indicators (166); ·Chips & Tags (169); ·Chat Bubbles (172) |
 | [docs/interactive-work-features.md](docs/interactive-work-features.md) | 122 | The shared background-work panel now includes a horizontal team strip. It shows the coordinating agent and each child's configured avatar, assignment,... | Live agent team (3); Interactive answers (7); Before and after (19); Task journey (30); Guidance choices (36); Interaction appearance and completion (42); Verification (48); Agent character cards (54); Useful reactions on answers (64); Focus scene (77); Reusable action shelf (87); Compact Build composer (101); Project scrapbook (111) |
