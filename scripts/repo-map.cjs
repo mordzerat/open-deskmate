@@ -50,6 +50,7 @@ const KEY_FILES = [
   ['apps/desktop/package.json', 'Desktop scripts, dependencies and electron-builder config (installer, portable, asar).'],
   ['apps/desktop/resources/installer.nsh', 'NSIS hooks: per-user install, "keep/remove app data" uninstall page, keeps <install>/data on update.'],
   ['apps/desktop/src/main/portable-data.ts', 'Chooses the data folder (.dev-data, <install>/data or default) before anything reads userData.'],
+  ['apps/desktop/src/main/app-paths.ts', 'Single source of truth for app-owned folders; every data path resolves through here under the data folder.'],
   ['apps/desktop/src/main/index.ts', 'Electron bootstrap: single instance, protocol handler, window, service start-up.'],
   ['apps/desktop/src/main/ipc/handlers.ts', 'Most IPC handlers: tasks, settings, API keys, connectors, build mode.'],
   ['apps/desktop/src/main/ipc/model-provider-handlers.ts', 'IPC for custom providers, model discovery and thinking levels.'],
