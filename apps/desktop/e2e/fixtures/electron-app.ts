@@ -25,12 +25,11 @@ type ElectronFixtures = {
 export const test = base.extend<ElectronFixtures>({
   electronApp: async ({}, use) => {
     const mainPath = resolve(__dirname, '../../dist-electron/main/index.js');
-    // Fresh data folder per launch, so tests never read or write the developer's .dev-data.
-
+      // Fresh data folder per launch, so tests never read or write the developer's .dev-data.
       const profileDir = await mkdtemp(join(tmpdir(), 'open-deskmate-e2e-'));
       try {
         const app = await electron.launch({
-          args: [mainPath, '--e2e-skip-auth', '--e2e-mock-tasks', `--user-data-dir=],
+          args: [mainPath, '--e2e-skip-auth', '--e2e-mock-tasks', `--user-data-dir=${profileDir}`],
           env: {
             ...process.env,
             E2E_SKIP_AUTH: '1',
