@@ -17,7 +17,9 @@
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "clean": "pnpm -r clean && rimraf node_modules",
-    "repo-map": "node scripts/repo-map.cjs"
+    "repo-map": "node scripts/repo-map.cjs",
+    "sps": "node scripts/sps-validate.cjs --mode changed",
+    "sps:full": "node scripts/sps-validate.cjs --mode full"
   },
   "engines": {
     "node": ">=22.12.0",
