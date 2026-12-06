@@ -21,6 +21,7 @@ import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'child_pro
 import { detectTaskComplexity, detectTaskNeedsBrowser, getRuntimeSpeedMode } from '../services/task-intent';
 import { resolveSelectedModelForTask } from '../services/agent-context';
 import { getThinkingOptionsForModel, suppressThinkingForModel } from '../services/thinking-runtime';
+import { ensureAgentWorkspace } from '../services/agent-workspace-default';
 import { isThinkingRejectionError } from '@accomplish/shared';
 import type {
   TaskConfig,
@@ -347,10 +348,19 @@ export class OpenCodeAdapter extends EventEmitter<OpenCodeAdapterEvents> {
     const allArgs = [...baseArgs, ...cliArgs];
     const cmdMsg = `Command: ${command}`;
     const argsMsg = `Args: ${allArgs.join(' ')}`;
-    // Use temp directory as default cwd to avoid TCC permission prompts.
-    // Home directory (~/) triggers TCC when the CLI scans for projects/configs
-    // because it lists Desktop, Documents, etc.
-    const safeCwd = config.workingDirectory || app.getPath('temp');
+    // Default cwd: the agent's workspace (under the app data folder), so files the agent
+    // creates without an explicit working directory stay in the portable data folder instead
+    // of the OS temp folder. Like the old temp fallback this is not a TCC-protected location,
+    // so it avoids the macOS permission prompts the home directory would trigger. Fall back to
+    // temp only if the workspace cannot be prepared.
+    let safeCwd = config.workingDirectory || '';
+    if (!safeCwd) {
+      try {
+        safeCwd = ensureAgentWorkspace(config.agentId ?? 'main');
+      } catch {
+        safeCwd = app.getPath('temp');
+      }
+    }
     const cwdMsg = `Working directory: ${safeCwd}`;
 
     console.log('[OpenCode CLI]', cmdMsg);
