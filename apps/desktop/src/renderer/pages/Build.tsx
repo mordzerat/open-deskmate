@@ -15421,7 +15421,7 @@ export default function BuildPage() {
                     }}
                   >
                   {!terminalSectionHidden ? (
-                    <Card className="h-full min-h-0 overflow-hidden rounded-xl p-0">
+                    <Card className="h-full min-h-0 overflow-hidden rounded-xl p-0" data-testid="build-terminal-section">
                       <div className="flex h-full min-h-0">
                         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
                           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -15498,6 +15498,7 @@ export default function BuildPage() {
                                   variant="ghost"
                                   className="h-6 w-6 ml-1 border border-dashed border-muted-foreground/30 hover:border-amber-400/60 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400"
                                   title="Hide terminal section"
+                                  data-testid="build-hide-terminal"
                                   onClick={() => setTerminalSectionHidden(true)}
                                 >
                                   <PanelBottomClose className="h-3 w-3" />
@@ -15743,6 +15744,7 @@ export default function BuildPage() {
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7"
+                          data-testid="build-history-button"
                           onClick={() => setHistoryDropdownOpen((current) => !current)}
                         >
                           <History className="h-3.5 w-3.5" />
@@ -15763,6 +15765,7 @@ export default function BuildPage() {
                   {historyDropdownOpen ? (
                     <div
                       ref={historyDropdownRef}
+                      data-testid="build-history-dropdown"
                       className="absolute right-0 top-[calc(100%+6px)] z-50 w-[380px] rounded-xl border bg-popover p-2 text-popover-foreground shadow-md outline-none"
                     >
                       <div className="relative mb-2">
@@ -15785,6 +15788,7 @@ export default function BuildPage() {
                           return (
                             <div
                               key={session.id}
+                              data-testid="build-history-session"
                               className={cn(
                                 'flex items-center gap-1 rounded-md border px-1.5 py-1',
                                 isActiveSession ? 'border-primary/40 bg-primary/10' : 'border-border/50 bg-background/70'
