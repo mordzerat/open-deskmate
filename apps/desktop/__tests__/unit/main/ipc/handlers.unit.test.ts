@@ -33,6 +33,13 @@ const THROWAWAY_WORKSPACE = path.join(
   process.env.OPENDESKMATE_TEST_HOME || os.tmpdir(),
   'handlers-mock-workspace'
 );
+// Stand-in for app.getPath(...) in the Electron mock below. Same reasoning as above: a fake
+// POSIX-absolute path like '/tmp/test-app' resolves against the C: drive on Windows, so code
+// that ensures a folder under userData (e.g. skills/) would create real C:\tmp\test-app.
+const THROWAWAY_APP_DIR = path.join(
+  process.env.OPENDESKMATE_TEST_HOME || os.tmpdir(),
+  'test-app'
+);
 
 // Mock electron modules before importing handlers
 vi.mock('electron', () => {
@@ -95,7 +102,7 @@ vi.mock('electron', () => {
     app: {
       isPackaged: false,
       once: vi.fn(),
-      getPath: vi.fn(() => '/tmp/test-app'),
+      getPath: vi.fn(() => THROWAWAY_APP_DIR),
     },
   };
 });

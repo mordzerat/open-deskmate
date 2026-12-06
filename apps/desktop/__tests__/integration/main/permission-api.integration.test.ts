@@ -17,6 +17,14 @@ import os from 'os';
 import path from 'path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+// Throwaway stand-in for app.getPath(...) in the Electron mock below. A fake POSIX-absolute
+// path like '/tmp/test-app' resolves against the C: drive on Windows, so code that ensures a
+// folder under userData would create real C:\tmp\test-app during the run.
+const THROWAWAY_APP_DIR = path.join(
+  process.env.OPENDESKMATE_TEST_HOME || os.tmpdir(),
+  'test-app'
+);
+
 // Mock electron before importing the module
 vi.mock('electron', () => ({
   BrowserWindow: {
@@ -26,7 +34,7 @@ vi.mock('electron', () => ({
   },
   app: {
     isPackaged: false,
-    getPath: vi.fn(() => '/tmp/test-app'),
+    getPath: vi.fn(() => THROWAWAY_APP_DIR),
   },
 }));
 
