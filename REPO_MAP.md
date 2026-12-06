@@ -77,7 +77,7 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | [apps/desktop/src/renderer/lib/accomplish.ts](apps/desktop/src/renderer/lib/accomplish.ts) | 914 | Typed renderer wrapper for window.accomplish. | `TaskWindowKind:214`, `TaskWindowOpenRequest:216`, `TaskWindowFocusRequest:222`, `TaskWindowInfo:224`, `getAccomplish:876`, `isRunningInElectron:886`, `getShellVersion:893`, `getShellPlatform:900`, `useAccomplish:907` |
 | [apps/desktop/src/renderer/lib/ipc-errors.ts](apps/desktop/src/renderer/lib/ipc-errors.ts) | 12 | Strips Electron's IPC error prefix for display. | `getIpcErrorMessage:6` |
 | [apps/desktop/src/renderer/App.tsx](apps/desktop/src/renderer/App.tsx) | 279 | Routes and the onboarding gate. | `App:42` |
-| [apps/desktop/src/renderer/components/layout/SettingsDialog.tsx](apps/desktop/src/renderer/components/layout/SettingsDialog.tsx) | 23338 | Settings UI (very large; search for anchors). | `SettingsDialog:1292` |
+| [apps/desktop/src/renderer/components/layout/SettingsDialog.tsx](apps/desktop/src/renderer/components/layout/SettingsDialog.tsx) | 23355 | Settings UI (very large; search for anchors). | `SettingsDialog:1302` |
 | [apps/desktop/src/renderer/pages/Onboarding.tsx](apps/desktop/src/renderer/pages/Onboarding.tsx) | 829 | First-run setup (API key or local model). | `OnboardingPage:38` |
 | [packages/shared/src/types/provider.ts](packages/shared/src/types/provider.ts) | 232 | Provider/model types, current Claude models, local server presets. | `BuiltinProviderType:7`, `ProviderType:8`, `ProviderConfig:10`, `ModelConfig:19`, `SelectedModel:30`, `OllamaModelInfo:39`, `OllamaToolMode:46`, `OllamaConfig:51`, `DEFAULT_PROVIDERS:73`, `DEFAULT_MODEL:191`, `LocalServerPreset:200`, `LOCAL_SERVER_PRESETS:209` |
 | [packages/shared/src/types/thinking.ts](packages/shared/src/types/thinking.ts) | 253 | Thinking levels, capabilities and provider option mapping. | `ThinkingLevel:12`, `THINKING_LEVELS:14`, `THINKING_LEVEL_LABELS:16`, `ThinkingStyle:25`, `ThinkingCapabilities:36`, `isThinkingLevel:57`, `parseClaudeModelId:73`, `getThinkingCapabilities:156`, `resolveThinkingLevel:191`, `buildThinkingProviderOptions:202`, `isThinkingRejectionError:237` |
@@ -85,14 +85,14 @@ Start with [README.md](README.md) (what the app does, install, commands) and [AG
 | [apps/desktop/scripts/postinstall.cjs](apps/desktop/scripts/postinstall.cjs) | 259 | Rebuilds native modules (node-pty, keytar) and installs skill deps. |  |
 | [apps/desktop/scripts/dev-clean.cjs](apps/desktop/scripts/dev-clean.cjs) | 18 | Cross-platform `pnpm dev` with CLEAN_START=1. |  |
 | [apps/desktop/scripts/opencode-smoke.cjs](apps/desktop/scripts/opencode-smoke.cjs) | 106 | Smoke test for the bundled OpenCode CLI. |  |
-| [apps/desktop/scripts/download-nodejs.cjs](apps/desktop/scripts/download-nodejs.cjs) | 213 | Downloads the Node.js binaries bundled with the app. |  |
-| [apps/desktop/scripts/package.cjs](apps/desktop/scripts/package.cjs) | 219 | electron-builder wrapper used by the build scripts. |  |
+| [apps/desktop/scripts/download-nodejs.cjs](apps/desktop/scripts/download-nodejs.cjs) | 222 | Downloads the Node.js binaries bundled with the app. |  |
+| [apps/desktop/scripts/package.cjs](apps/desktop/scripts/package.cjs) | 226 | electron-builder wrapper used by the build scripts. |  |
 | [apps/desktop/e2e/playwright.config.ts](apps/desktop/e2e/playwright.config.ts) | 48 | Playwright projects and settings. |  |
 | [apps/desktop/e2e/fixtures/electron-app.ts](apps/desktop/e2e/fixtures/electron-app.ts) | 71 | Launches the built app per test with a temporary --user-data-dir. | `test:25` |
 | [scripts/repo-map.cjs](scripts/repo-map.cjs) | 346 | Generates this file and REPO_MAP.json. |  |
 | [scripts/sps-validate.cjs](scripts/sps-validate.cjs) | 369 | SPS structural validator: Mode A (changed functions) and Mode B (full repo), with baseline and JSON report support. |  |
 | [scripts/lib/function-inventory.cjs](scripts/lib/function-inventory.cjs) | 560 | Shared AST function inventory behind the SPS validator and REPO_MAP.json. |  |
-| [REPO_MAP.json](REPO_MAP.json) | 66516 | Machine-readable repo map: every in-scope function with line spans and SPS tag facts (consumed by tools and agents). |  |
+| [REPO_MAP.json](REPO_MAP.json) | 66565 | Machine-readable repo map: every in-scope function with line spans and SPS tag facts (consumed by tools and agents). |  |
 
 ## Markdown files
 

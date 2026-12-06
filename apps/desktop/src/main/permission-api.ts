@@ -232,7 +232,11 @@ function broadcastPermissionRequest(permissionRequest: PermissionRequest): void 
 }
 
 /**
- * Create and start the HTTP server for permission requests
+ * @sps
+ * @what Creates and starts the loopback HTTP server that OpenCode CLI processes POST permission requests to: handles CORS preflight and request bodies, delegates to the existing permission flow, and logs the bound port (resolving an ephemeral port when 0 is requested).
+ * @params port - TCP port to listen on; `0` binds an ephemeral port. Defaults to `PERMISSION_API_PORT`.
+ * @sideEffects Binds a TCP socket on 127.0.0.1, handles incoming HTTP requests (reading bodies and forwarding permission requests), writes console logs, and warns instead of throwing when the port is already in use.
+ * @returns The created `http.Server` (already listening).
  */
 export function startPermissionApiServer(port = PERMISSION_API_PORT): http.Server {
   const server = http.createServer(async (req, res) => {

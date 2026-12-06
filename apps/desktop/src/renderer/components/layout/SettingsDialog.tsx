@@ -1289,6 +1289,16 @@ function stripOllamaModelPrefix(modelId: string): string {
   return trimmed.toLowerCase().startsWith('ollama/') ? trimmed.slice('ollama/'.length) : trimmed;
 }
 
+/**
+ * @sps
+ * @what Renders the application settings dialog as a section-based view (agents, Model & API settings, Developer, About and related sections), manages section expansion/search, and persists API keys and settings changes.
+ * @params open - whether the dialog is open (controlled by the parent).
+ * @params onOpenChange - callback fired when the dialog's open state changes.
+ * @params onApiKeySaved - callback fired after an API key is saved successfully.
+ * @params initialSectionQuery - search query used to preselect the initially expanded settings section; defaults to an empty string.
+ * @sideEffects Renders dialog UI; reads agents and settings and writes settings/API-key changes through the IPC API; manages local expansion/search state and network calls for model discovery.
+ * @returns The dialog's React element tree (or null when closed).
+ */
 export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, initialSectionQuery = '' }: SettingsDialogProps) {
   const {
     agents,
@@ -11547,6 +11557,13 @@ export default function SettingsDialog({ open, onOpenChange, onApiKeySaved, init
     || (settingsMode === 'basic' && basicSettingsSectionHeadings.has(heading))
     || Boolean(expandedSettingsSections[getSettingsSectionKey(heading)]);
 
+  /**
+   * @sps
+   * @what Wraps settings children into collapsible section groups: flattens Fragment children, derives each section's key/heading/visibility, and renders expandable containers honouring the current expansion and search state.
+   * @params children - the settings section children to wrap.
+   * @sideEffects None (pure render transformation over the captured component state).
+   * @returns The ReactNode tree of collapsible sections.
+   */
   const renderCollapsibleSettingsSections = (children: ReactNode): ReactNode => {
     const items = Children.toArray(children).flatMap((child) => {
       if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {

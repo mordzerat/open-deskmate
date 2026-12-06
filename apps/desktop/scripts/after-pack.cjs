@@ -92,7 +92,14 @@ exports.default = async function afterPack(context) {
 };
 
 /**
- * Copy Node.js binary for a specific platform/arch combination
+ * @sps
+ * @what Copies the bundled Node.js binary for one platform/arch combination from `resources/nodejs/<platform>-<arch>` into the packaged app output: `<App>.app/Contents/Resources/nodejs/<arch>` on macOS (universal-safe) or `resources/nodejs/<arch>` elsewhere.
+ * @params context - the electron-builder after-pack context (provides `packager` and `appOutDir`).
+ * @params platform - target platform name used to locate the downloaded binary directory.
+ * @params arch - target architecture used to locate the downloaded binary directory.
+ * @sideEffects Reads and writes the filesystem (creates the destination directory and copies the binary tree) and logs progress.
+ * @returns None (resolves when the copy completes).
+ * @throws Throws an Error when the source binary directory is missing, telling the user to run `download:nodejs` first.
  */
 async function copyNodeBinary(context, platform, arch) {
   const { packager, appOutDir } = context;

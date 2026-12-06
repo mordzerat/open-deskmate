@@ -30,6 +30,13 @@ function createPackageEnv() {
   return env;
 }
 
+/**
+ * @sps
+ * @what Removes the stale `release/win-unpacked` output directory before a Windows packaging run, so an old unpacked build cannot be mistaken for fresh output; no-op outside Windows, for non-Windows targets, or when an explicit output directory is configured.
+ * @params args - the packaging arguments passed through to electron-builder (inspected for `--win`/`-w`/`win` and `--config.directories.output`).
+ * @sideEffects Deletes `release/win-unpacked` recursively on Windows when packaging a Windows target without an explicit output override.
+ * @returns None.
+ */
 function cleanStaleWindowsOutput(args) {
   if (process.platform !== 'win32' || !args.some((arg) => arg === '--win' || arg === '-w' || arg === 'win')) {
     return;

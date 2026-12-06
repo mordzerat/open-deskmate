@@ -2089,6 +2089,12 @@ const FollowUpBar = forwardRef<FollowUpBarHandle, FollowUpBarProps>(
   }
 );
 
+/**
+ * @sps
+ * @what Renders the task execution page for the route's task id: live message timeline (virtualized), task output and progress, the follow-up input bar and the focus scene, navigating back when the task is done.
+ * @sideEffects Subscribes to task update/progress IPC events and streams output; sends follow-up input through the IPC API; manages scroll, virtualization and focus-scene refs; reads the route id and location.
+ * @returns The execution page's React element tree.
+ */
 export default function ExecutionPage() {
   const focusScene = useFocusSceneStore(state => state.active);
   const { id } = useParams<{ id: string }>();

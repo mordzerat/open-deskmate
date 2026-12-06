@@ -6,12 +6,12 @@
   "statistics": {
     "files": 361,
     "functions": 5283,
-    "functionsWithSps": 82
+    "functionsWithSps": 90
   },
   "files": [
     {
       "path": "apps/desktop/scripts/after-pack.cjs",
-      "lines": 257,
+      "lines": 264,
       "functions": [
         {
           "name": "getNodeDirName",
@@ -29,22 +29,29 @@
         {
           "name": "copyNodeBinary",
           "kind": "function",
-          "line": 97,
-          "endLine": 163,
+          "line": 104,
+          "endLine": 170,
           "exported": false,
           "params": [
             "context",
             "platform",
             "arch"
           ],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "params",
+            "returns",
+            "sideEffects",
+            "sps",
+            "throws",
+            "what"
+          ]
         },
         {
           "name": "copyDirRecursive",
           "kind": "function",
-          "line": 179,
-          "endLine": 223,
+          "line": 186,
+          "endLine": 230,
           "exported": false,
           "params": [
             "src",
@@ -60,8 +67,8 @@
         {
           "name": "resignMacApp",
           "kind": "function",
-          "line": 235,
-          "endLine": 256,
+          "line": 242,
+          "endLine": 263,
           "exported": false,
           "params": [
             "context"
@@ -78,7 +85,7 @@
     },
     {
       "path": "apps/desktop/scripts/download-nodejs.cjs",
-      "lines": 213,
+      "lines": 222,
       "functions": [
         {
           "name": "downloadFile",
@@ -109,25 +116,38 @@
         {
           "name": "extractArchive",
           "kind": "function",
-          "line": 112,
-          "endLine": 125,
+          "line": 117,
+          "endLine": 130,
           "exported": false,
           "params": [
             "archivePath",
             "destDir"
           ],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "params",
+            "returns",
+            "sideEffects",
+            "sps",
+            "throws",
+            "what"
+          ]
         },
         {
           "name": "main",
           "kind": "function",
-          "line": 130,
-          "endLine": 207,
+          "line": 139,
+          "endLine": 216,
           "exported": false,
           "params": [],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "returns",
+            "sideEffects",
+            "sps",
+            "throws",
+            "what"
+          ]
         }
       ]
     },
@@ -151,7 +171,7 @@
     },
     {
       "path": "apps/desktop/scripts/package.cjs",
-      "lines": 219,
+      "lines": 226,
       "functions": [
         {
           "name": "createPackageEnv",
@@ -166,20 +186,26 @@
         {
           "name": "cleanStaleWindowsOutput",
           "kind": "function",
-          "line": 33,
-          "endLine": 43,
+          "line": 40,
+          "endLine": 50,
           "exported": false,
           "params": [
             "args"
           ],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "params",
+            "returns",
+            "sideEffects",
+            "sps",
+            "what"
+          ]
         },
         {
           "name": "ensureWindowsIcon",
           "kind": "function",
-          "line": 45,
-          "endLine": 70,
+          "line": 52,
+          "endLine": 77,
           "exported": false,
           "params": [],
           "sps": false,
@@ -188,8 +214,8 @@
         {
           "name": "pinMemoryToolsBinary",
           "kind": "function",
-          "line": 72,
-          "endLine": 85,
+          "line": 79,
+          "endLine": 92,
           "exported": false,
           "params": [],
           "sps": false,
@@ -198,8 +224,8 @@
         {
           "name": "pruneSkillWorkspaceLinks",
           "kind": "function",
-          "line": 87,
-          "endLine": 141,
+          "line": 94,
+          "endLine": 148,
           "exported": false,
           "params": [],
           "sps": false,
@@ -208,8 +234,8 @@
         {
           "name": "walk",
           "kind": "function",
-          "line": 94,
-          "endLine": 131,
+          "line": 101,
+          "endLine": 138,
           "exported": false,
           "params": [
             "dir"
@@ -13190,7 +13216,7 @@
     },
     {
       "path": "apps/desktop/src/main/permission-api.ts",
-      "lines": 402,
+      "lines": 406,
       "functions": [
         {
           "name": "initPermissionApi",
@@ -13385,20 +13411,26 @@
         {
           "name": "startPermissionApiServer",
           "kind": "function",
-          "line": 237,
-          "endLine": 394,
+          "line": 241,
+          "endLine": 398,
           "exported": true,
           "params": [
             "port"
           ],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "params",
+            "returns",
+            "sideEffects",
+            "sps",
+            "what"
+          ]
         },
         {
           "name": "isFilePermissionRequest",
           "kind": "function",
-          "line": 399,
-          "endLine": 401,
+          "line": 403,
+          "endLine": 405,
           "exported": true,
           "params": [
             "requestId"
@@ -48654,7 +48686,7 @@
     },
     {
       "path": "apps/desktop/src/renderer/components/layout/SettingsDialog.tsx",
-      "lines": 23338,
+      "lines": 23355,
       "functions": [
         {
           "name": "getAvatarFrameClass",
@@ -49061,8 +49093,8 @@
         {
           "name": "SettingsDialog",
           "kind": "function",
-          "line": 1292,
-          "endLine": 23336,
+          "line": 1302,
+          "endLine": 23353,
           "exported": true,
           "params": [
             "open",
@@ -49070,14 +49102,20 @@
             "onApiKeySaved",
             "initialSectionQuery"
           ],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "params",
+            "returns",
+            "sideEffects",
+            "sps",
+            "what"
+          ]
         },
         {
           "name": "refreshMemoryState",
           "kind": "arrow",
-          "line": 2048,
-          "endLine": 2108,
+          "line": 2058,
+          "endLine": 2118,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49086,8 +49124,8 @@
         {
           "name": "resetExecutionProfileForm",
           "kind": "arrow",
-          "line": 2110,
-          "endLine": 2128,
+          "line": 2120,
+          "endLine": 2138,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49096,8 +49134,8 @@
         {
           "name": "editExecutionProfile",
           "kind": "arrow",
-          "line": 2130,
-          "endLine": 2152,
+          "line": 2140,
+          "endLine": 2162,
           "exported": false,
           "params": [
             "profile"
@@ -49108,8 +49146,8 @@
         {
           "name": "buildExecutionProfilePayload",
           "kind": "arrow",
-          "line": 2154,
-          "endLine": 2234,
+          "line": 2164,
+          "endLine": 2244,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49118,8 +49156,8 @@
         {
           "name": "refreshExecutionProfiles",
           "kind": "arrow",
-          "line": 2236,
-          "endLine": 2250,
+          "line": 2246,
+          "endLine": 2260,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49128,8 +49166,8 @@
         {
           "name": "handleSaveExecutionProfile",
           "kind": "arrow",
-          "line": 2252,
-          "endLine": 2272,
+          "line": 2262,
+          "endLine": 2282,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49138,8 +49176,8 @@
         {
           "name": "handleArchiveExecutionProfile",
           "kind": "arrow",
-          "line": 2274,
-          "endLine": 2292,
+          "line": 2284,
+          "endLine": 2302,
           "exported": false,
           "params": [
             "profile",
@@ -49151,8 +49189,8 @@
         {
           "name": "scheduleGatewayAutoSave",
           "kind": "arrow",
-          "line": 2493,
-          "endLine": 2502,
+          "line": 2503,
+          "endLine": 2512,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49161,8 +49199,8 @@
         {
           "name": "setGatewayAuthModeInstant",
           "kind": "arrow",
-          "line": 2504,
-          "endLine": 2507,
+          "line": 2514,
+          "endLine": 2517,
           "exported": false,
           "params": [
             "mode"
@@ -49173,8 +49211,8 @@
         {
           "name": "setGatewayAllowTailscaleInstant",
           "kind": "arrow",
-          "line": 2508,
-          "endLine": 2511,
+          "line": 2518,
+          "endLine": 2521,
           "exported": false,
           "params": [
             "allow"
@@ -49185,8 +49223,8 @@
         {
           "name": "setGatewayTailscaleModeInstant",
           "kind": "arrow",
-          "line": 2512,
-          "endLine": 2515,
+          "line": 2522,
+          "endLine": 2525,
           "exported": false,
           "params": [
             "mode"
@@ -49197,8 +49235,8 @@
         {
           "name": "setGatewayTailscaleResetOnExitInstant",
           "kind": "arrow",
-          "line": 2516,
-          "endLine": 2519,
+          "line": 2526,
+          "endLine": 2529,
           "exported": false,
           "params": [
             "enabled"
@@ -49209,8 +49247,8 @@
         {
           "name": "setGatewayRecordConnectorDiscoveryInstant",
           "kind": "arrow",
-          "line": 2520,
-          "endLine": 2523,
+          "line": 2530,
+          "endLine": 2533,
           "exported": false,
           "params": [
             "enabled"
@@ -49221,8 +49259,8 @@
         {
           "name": "InfoTip",
           "kind": "arrow",
-          "line": 2692,
-          "endLine": 2707,
+          "line": 2702,
+          "endLine": 2717,
           "exported": false,
           "params": [
             "text",
@@ -49234,8 +49272,8 @@
         {
           "name": "ButtonTip",
           "kind": "arrow",
-          "line": 2709,
-          "endLine": 2718,
+          "line": 2719,
+          "endLine": 2728,
           "exported": false,
           "params": [
             "text",
@@ -49247,8 +49285,8 @@
         {
           "name": "getProviderDisplayName",
           "kind": "arrow",
-          "line": 2742,
-          "endLine": 2743,
+          "line": 2752,
+          "endLine": 2753,
           "exported": false,
           "params": [
             "providerId"
@@ -49259,8 +49297,8 @@
         {
           "name": "getApiKeyProviderLabel",
           "kind": "arrow",
-          "line": 2744,
-          "endLine": 2745,
+          "line": 2754,
+          "endLine": 2755,
           "exported": false,
           "params": [
             "providerId",
@@ -49272,8 +49310,8 @@
         {
           "name": "fetchKeys",
           "kind": "arrow",
-          "line": 2752,
-          "endLine": 2761,
+          "line": 2762,
+          "endLine": 2771,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49282,8 +49320,8 @@
         {
           "name": "fetchDebugSetting",
           "kind": "arrow",
-          "line": 2763,
-          "endLine": 2772,
+          "line": 2773,
+          "endLine": 2782,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49292,8 +49330,8 @@
         {
           "name": "fetchVersion",
           "kind": "arrow",
-          "line": 2774,
-          "endLine": 2781,
+          "line": 2784,
+          "endLine": 2791,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49302,8 +49340,8 @@
         {
           "name": "fetchPlatform",
           "kind": "arrow",
-          "line": 2783,
-          "endLine": 2790,
+          "line": 2793,
+          "endLine": 2800,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49312,8 +49350,8 @@
         {
           "name": "fetchSelectedModel",
           "kind": "arrow",
-          "line": 2792,
-          "endLine": 2805,
+          "line": 2802,
+          "endLine": 2815,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49322,8 +49360,8 @@
         {
           "name": "fetchSkillAssistantModel",
           "kind": "arrow",
-          "line": 2807,
-          "endLine": 2824,
+          "line": 2817,
+          "endLine": 2834,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49332,8 +49370,8 @@
         {
           "name": "fetchModelProviders",
           "kind": "arrow",
-          "line": 2826,
-          "endLine": 2847,
+          "line": 2836,
+          "endLine": 2857,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49342,8 +49380,8 @@
         {
           "name": "fetchThinkingLevels",
           "kind": "arrow",
-          "line": 2849,
-          "endLine": 2857,
+          "line": 2859,
+          "endLine": 2867,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49352,8 +49390,8 @@
         {
           "name": "fetchApiKeyStatus",
           "kind": "arrow",
-          "line": 2859,
-          "endLine": 2866,
+          "line": 2869,
+          "endLine": 2876,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49362,8 +49400,8 @@
         {
           "name": "fetchAppSettings",
           "kind": "arrow",
-          "line": 2868,
-          "endLine": 2905,
+          "line": 2878,
+          "endLine": 2915,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49372,8 +49410,8 @@
         {
           "name": "fetchRuntimeHooks",
           "kind": "arrow",
-          "line": 2907,
-          "endLine": 2940,
+          "line": 2917,
+          "endLine": 2950,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49382,8 +49420,8 @@
         {
           "name": "fetchPermissionPolicy",
           "kind": "arrow",
-          "line": 2942,
-          "endLine": 3035,
+          "line": 2952,
+          "endLine": 3045,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49392,8 +49430,8 @@
         {
           "name": "fetchUsagePricing",
           "kind": "arrow",
-          "line": 3037,
-          "endLine": 3056,
+          "line": 3047,
+          "endLine": 3066,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49402,8 +49440,8 @@
         {
           "name": "fetchAgents",
           "kind": "arrow",
-          "line": 3059,
-          "endLine": 3065,
+          "line": 3069,
+          "endLine": 3075,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49412,8 +49450,8 @@
         {
           "name": "fetchSkills",
           "kind": "arrow",
-          "line": 3067,
-          "endLine": 3078,
+          "line": 3077,
+          "endLine": 3088,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49422,8 +49460,8 @@
         {
           "name": "fetchPlugins",
           "kind": "arrow",
-          "line": 3080,
-          "endLine": 3098,
+          "line": 3090,
+          "endLine": 3108,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49432,8 +49470,8 @@
         {
           "name": "fetchUserSkills",
           "kind": "arrow",
-          "line": 3100,
-          "endLine": 3112,
+          "line": 3110,
+          "endLine": 3122,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49442,8 +49480,8 @@
         {
           "name": "fetchUserSkillsDeps",
           "kind": "arrow",
-          "line": 3114,
-          "endLine": 3126,
+          "line": 3124,
+          "endLine": 3136,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49452,8 +49490,8 @@
         {
           "name": "fetchSkillCuratorHistory",
           "kind": "arrow",
-          "line": 3128,
-          "endLine": 3140,
+          "line": 3138,
+          "endLine": 3150,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49462,8 +49500,8 @@
         {
           "name": "fetchDiscord",
           "kind": "arrow",
-          "line": 3142,
-          "endLine": 3170,
+          "line": 3152,
+          "endLine": 3180,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49472,8 +49510,8 @@
         {
           "name": "fetchTelegram",
           "kind": "arrow",
-          "line": 3172,
-          "endLine": 3200,
+          "line": 3182,
+          "endLine": 3210,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49482,8 +49520,8 @@
         {
           "name": "fetchGateway",
           "kind": "arrow",
-          "line": 3202,
-          "endLine": 3263,
+          "line": 3212,
+          "endLine": 3273,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49492,8 +49530,8 @@
         {
           "name": "fetchGatewayConnectors",
           "kind": "arrow",
-          "line": 3265,
-          "endLine": 3293,
+          "line": 3275,
+          "endLine": 3303,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49502,8 +49540,8 @@
         {
           "name": "fetchAppConnectors",
           "kind": "arrow",
-          "line": 3295,
-          "endLine": 3320,
+          "line": 3305,
+          "endLine": 3330,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49512,8 +49550,8 @@
         {
           "name": "fetchVoiceWake",
           "kind": "arrow",
-          "line": 3322,
-          "endLine": 3347,
+          "line": 3332,
+          "endLine": 3357,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49522,8 +49560,8 @@
         {
           "name": "fetchNodePairing",
           "kind": "arrow",
-          "line": 3349,
-          "endLine": 3360,
+          "line": 3359,
+          "endLine": 3370,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49532,8 +49570,8 @@
         {
           "name": "fetchAutomations",
           "kind": "arrow",
-          "line": 3362,
-          "endLine": 3375,
+          "line": 3372,
+          "endLine": 3385,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49542,8 +49580,8 @@
         {
           "name": "fetchOllamaConfig",
           "kind": "arrow",
-          "line": 3377,
-          "endLine": 3396,
+          "line": 3387,
+          "endLine": 3406,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49552,8 +49590,8 @@
         {
           "name": "fetchModelLimits",
           "kind": "arrow",
-          "line": 3398,
-          "endLine": 3415,
+          "line": 3408,
+          "endLine": 3425,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49562,8 +49600,8 @@
         {
           "name": "saveRuntimeHooks",
           "kind": "arrow",
-          "line": 3477,
-          "endLine": 3502,
+          "line": 3487,
+          "endLine": 3512,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49572,8 +49610,8 @@
         {
           "name": "refreshAlwaysOnStatus",
           "kind": "arrow",
-          "line": 3504,
-          "endLine": 3519,
+          "line": 3514,
+          "endLine": 3529,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49582,8 +49620,8 @@
         {
           "name": "revertRuntimeHooksChanges",
           "kind": "arrow",
-          "line": 3521,
-          "endLine": 3528,
+          "line": 3531,
+          "endLine": 3538,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49592,8 +49630,8 @@
         {
           "name": "refreshRuntimeHookDiagnostics",
           "kind": "arrow",
-          "line": 3530,
-          "endLine": 3542,
+          "line": 3540,
+          "endLine": 3552,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49602,8 +49640,8 @@
         {
           "name": "clearRuntimeHookDiagnostics",
           "kind": "arrow",
-          "line": 3544,
-          "endLine": 3556,
+          "line": 3554,
+          "endLine": 3566,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49612,8 +49650,8 @@
         {
           "name": "savePermissionPolicy",
           "kind": "arrow",
-          "line": 3558,
-          "endLine": 3629,
+          "line": 3568,
+          "endLine": 3639,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49622,8 +49660,8 @@
         {
           "name": "revertPermissionPolicyChanges",
           "kind": "arrow",
-          "line": 3631,
-          "endLine": 3675,
+          "line": 3641,
+          "endLine": 3685,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49632,8 +49670,8 @@
         {
           "name": "refreshPermissionPolicyAudit",
           "kind": "arrow",
-          "line": 3677,
-          "endLine": 3689,
+          "line": 3687,
+          "endLine": 3699,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49642,8 +49680,8 @@
         {
           "name": "clearPermissionPolicyAudit",
           "kind": "arrow",
-          "line": 3691,
-          "endLine": 3704,
+          "line": 3701,
+          "endLine": 3714,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49652,8 +49690,8 @@
         {
           "name": "refreshPermissionPolicyOpenCodePreview",
           "kind": "arrow",
-          "line": 3706,
-          "endLine": 3718,
+          "line": 3716,
+          "endLine": 3728,
           "exported": false,
           "params": [
             "agentId"
@@ -49664,8 +49702,8 @@
         {
           "name": "applyAgentExecutorOverrideDecision",
           "kind": "arrow",
-          "line": 3854,
-          "endLine": 3872,
+          "line": 3864,
+          "endLine": 3882,
           "exported": false,
           "params": [
             "toolName",
@@ -49677,8 +49715,8 @@
         {
           "name": "applyGlobalExecutorBuiltInDecision",
           "kind": "arrow",
-          "line": 3874,
-          "endLine": 3893,
+          "line": 3884,
+          "endLine": 3903,
           "exported": false,
           "params": [
             "toolName",
@@ -49690,8 +49728,8 @@
         {
           "name": "getCurrentGlobalExecutorBuiltInDecision",
           "kind": "arrow",
-          "line": 3895,
-          "endLine": 3917,
+          "line": 3905,
+          "endLine": 3927,
           "exported": false,
           "params": [
             "toolName"
@@ -49702,8 +49740,8 @@
         {
           "name": "getCurrentAgentExecutorBuiltInState",
           "kind": "arrow",
-          "line": 3919,
-          "endLine": 3937,
+          "line": 3929,
+          "endLine": 3947,
           "exported": false,
           "params": [
             "toolName"
@@ -49714,8 +49752,8 @@
         {
           "name": "getGlobalExecutorDefaultReason",
           "kind": "arrow",
-          "line": 3939,
-          "endLine": 3965,
+          "line": 3949,
+          "endLine": 3975,
           "exported": false,
           "params": [
             "toolName"
@@ -49726,8 +49764,8 @@
         {
           "name": "getAgentExecutorDefaultReason",
           "kind": "arrow",
-          "line": 3967,
-          "endLine": 4001,
+          "line": 3977,
+          "endLine": 4011,
           "exported": false,
           "params": [
             "toolName"
@@ -49738,8 +49776,8 @@
         {
           "name": "updateRuntimeHooksJson",
           "kind": "arrow",
-          "line": 4151,
-          "endLine": 4160,
+          "line": 4161,
+          "endLine": 4170,
           "exported": false,
           "params": [
             "updater"
@@ -49750,8 +49788,8 @@
         {
           "name": "toggleRuntimeHookEnabled",
           "kind": "arrow",
-          "line": 4162,
-          "endLine": 4170,
+          "line": 4172,
+          "endLine": 4180,
           "exported": false,
           "params": [
             "hookId"
@@ -49762,8 +49800,8 @@
         {
           "name": "removeRuntimeHook",
           "kind": "arrow",
-          "line": 4172,
-          "endLine": 4174,
+          "line": 4182,
+          "endLine": 4184,
           "exported": false,
           "params": [
             "hookId"
@@ -49774,8 +49812,8 @@
         {
           "name": "addRuntimeHookTemplate",
           "kind": "arrow",
-          "line": 4176,
-          "endLine": 4188,
+          "line": 4186,
+          "endLine": 4198,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49784,8 +49822,8 @@
         {
           "name": "handleDebugToggle",
           "kind": "arrow",
-          "line": 4333,
-          "endLine": 4344,
+          "line": 4343,
+          "endLine": 4354,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49794,8 +49832,8 @@
         {
           "name": "handleThinkingLevelChange",
           "kind": "arrow",
-          "line": 4346,
-          "endLine": 4365,
+          "line": 4356,
+          "endLine": 4375,
           "exported": false,
           "params": [
             "fullId",
@@ -49807,8 +49845,8 @@
         {
           "name": "handleRefreshModelLists",
           "kind": "arrow",
-          "line": 4367,
-          "endLine": 4390,
+          "line": 4377,
+          "endLine": 4400,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49817,8 +49855,8 @@
         {
           "name": "renderThinkingLevelSelector",
           "kind": "arrow",
-          "line": 4392,
-          "endLine": 4426,
+          "line": 4402,
+          "endLine": 4436,
           "exported": false,
           "params": [
             "fullId"
@@ -49829,8 +49867,8 @@
         {
           "name": "handleModelChange",
           "kind": "arrow",
-          "line": 4428,
-          "endLine": 4452,
+          "line": 4438,
+          "endLine": 4462,
           "exported": false,
           "params": [
             "fullId"
@@ -49841,8 +49879,8 @@
         {
           "name": "handleSpeedModeChange",
           "kind": "arrow",
-          "line": 4454,
-          "endLine": 4479,
+          "line": 4464,
+          "endLine": 4489,
           "exported": false,
           "params": [
             "mode"
@@ -49853,8 +49891,8 @@
         {
           "name": "openModelLimits",
           "kind": "arrow",
-          "line": 4481,
-          "endLine": 4498,
+          "line": 4491,
+          "endLine": 4508,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49863,8 +49901,8 @@
         {
           "name": "commitModelLimitDraft",
           "kind": "arrow",
-          "line": 4500,
-          "endLine": 4505,
+          "line": 4510,
+          "endLine": 4515,
           "exported": false,
           "params": [
             "fullId",
@@ -49876,8 +49914,8 @@
         {
           "name": "registerModelLimitInput",
           "kind": "arrow",
-          "line": 4507,
-          "endLine": 4509,
+          "line": 4517,
+          "endLine": 4519,
           "exported": false,
           "params": [
             "fullId",
@@ -49889,8 +49927,8 @@
         {
           "name": "saveModelLimit",
           "kind": "arrow",
-          "line": 4511,
-          "endLine": 4534,
+          "line": 4521,
+          "endLine": 4544,
           "exported": false,
           "params": [
             "fullId",
@@ -49902,8 +49940,8 @@
         {
           "name": "resetModelLimit",
           "kind": "arrow",
-          "line": 4536,
-          "endLine": 4560,
+          "line": 4546,
+          "endLine": 4570,
           "exported": false,
           "params": [
             "fullId"
@@ -49914,8 +49952,8 @@
         {
           "name": "revertModelLimitChanges",
           "kind": "arrow",
-          "line": 4562,
-          "endLine": 4578,
+          "line": 4572,
+          "endLine": 4588,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49924,8 +49962,8 @@
         {
           "name": "handleSaveApiKey",
           "kind": "arrow",
-          "line": 4580,
-          "endLine": 4636,
+          "line": 4590,
+          "endLine": 4646,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49934,8 +49972,8 @@
         {
           "name": "handleDeleteApiKey",
           "kind": "arrow",
-          "line": 4638,
-          "endLine": 4653,
+          "line": 4648,
+          "endLine": 4663,
           "exported": false,
           "params": [
             "id",
@@ -49947,8 +49985,8 @@
         {
           "name": "refreshProviderCatalog",
           "kind": "arrow",
-          "line": 4655,
-          "endLine": 4673,
+          "line": 4665,
+          "endLine": 4683,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49957,8 +49995,8 @@
         {
           "name": "resetCustomProviderForm",
           "kind": "arrow",
-          "line": 4675,
-          "endLine": 4688,
+          "line": 4685,
+          "endLine": 4698,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49967,8 +50005,8 @@
         {
           "name": "resetBuiltinModelForm",
           "kind": "arrow",
-          "line": 4700,
-          "endLine": 4709,
+          "line": 4710,
+          "endLine": 4719,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49977,8 +50015,8 @@
         {
           "name": "handleSaveBuiltinProviderModel",
           "kind": "arrow",
-          "line": 4711,
-          "endLine": 4763,
+          "line": 4721,
+          "endLine": 4773,
           "exported": false,
           "params": [],
           "sps": false,
@@ -49987,8 +50025,8 @@
         {
           "name": "handleEditBuiltinProviderModel",
           "kind": "arrow",
-          "line": 4765,
-          "endLine": 4775,
+          "line": 4775,
+          "endLine": 4785,
           "exported": false,
           "params": [
             "providerId",
@@ -50000,8 +50038,8 @@
         {
           "name": "handleDeleteBuiltinProviderModel",
           "kind": "arrow",
-          "line": 4777,
-          "endLine": 4793,
+          "line": 4787,
+          "endLine": 4803,
           "exported": false,
           "params": [
             "providerId",
@@ -50013,8 +50051,8 @@
         {
           "name": "toggleCustomProviderModelVision",
           "kind": "arrow",
-          "line": 4831,
-          "endLine": 4850,
+          "line": 4841,
+          "endLine": 4860,
           "exported": false,
           "params": [
             "lineIndex",
@@ -50026,8 +50064,8 @@
         {
           "name": "applyLocalServerPreset",
           "kind": "arrow",
-          "line": 4852,
-          "endLine": 4862,
+          "line": 4862,
+          "endLine": 4872,
           "exported": false,
           "params": [
             "preset"
@@ -50038,8 +50076,8 @@
         {
           "name": "handleFetchCustomProviderModels",
           "kind": "arrow",
-          "line": 4864,
-          "endLine": 4912,
+          "line": 4874,
+          "endLine": 4922,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50048,8 +50086,8 @@
         {
           "name": "handleSaveCustomProvider",
           "kind": "arrow",
-          "line": 4914,
-          "endLine": 4987,
+          "line": 4924,
+          "endLine": 4997,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50058,8 +50096,8 @@
         {
           "name": "handleEditCustomProvider",
           "kind": "arrow",
-          "line": 4989,
-          "endLine": 5047,
+          "line": 4999,
+          "endLine": 5057,
           "exported": false,
           "params": [
             "providerConfig"
@@ -50070,8 +50108,8 @@
         {
           "name": "handleDeleteCustomProvider",
           "kind": "arrow",
-          "line": 5049,
-          "endLine": 5066,
+          "line": 5059,
+          "endLine": 5076,
           "exported": false,
           "params": [
             "providerId"
@@ -50082,8 +50120,8 @@
         {
           "name": "handleTestOllama",
           "kind": "arrow",
-          "line": 5068,
-          "endLine": 5098,
+          "line": 5078,
+          "endLine": 5108,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50092,8 +50130,8 @@
         {
           "name": "handleOllamaToolModeChange",
           "kind": "arrow",
-          "line": 5100,
-          "endLine": 5125,
+          "line": 5110,
+          "endLine": 5135,
           "exported": false,
           "params": [
             "mode"
@@ -50104,8 +50142,8 @@
         {
           "name": "handleSaveOllama",
           "kind": "arrow",
-          "line": 5127,
-          "endLine": 5173,
+          "line": 5137,
+          "endLine": 5183,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50114,8 +50152,8 @@
         {
           "name": "refreshSkills",
           "kind": "arrow",
-          "line": 5175,
-          "endLine": 5188,
+          "line": 5185,
+          "endLine": 5198,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50124,8 +50162,8 @@
         {
           "name": "refreshPlugins",
           "kind": "arrow",
-          "line": 5190,
-          "endLine": 5210,
+          "line": 5200,
+          "endLine": 5220,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50134,8 +50172,8 @@
         {
           "name": "handleClearPluginDiagnosticsHistory",
           "kind": "arrow",
-          "line": 5212,
-          "endLine": 5226,
+          "line": 5222,
+          "endLine": 5236,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50144,8 +50182,8 @@
         {
           "name": "handleSetPluginEnabled",
           "kind": "arrow",
-          "line": 5228,
-          "endLine": 5243,
+          "line": 5238,
+          "endLine": 5253,
           "exported": false,
           "params": [
             "plugin",
@@ -50157,8 +50195,8 @@
         {
           "name": "handleInstallPlugin",
           "kind": "arrow",
-          "line": 5245,
-          "endLine": 5263,
+          "line": 5255,
+          "endLine": 5273,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50167,8 +50205,8 @@
         {
           "name": "handleOpenManagedPluginsRoot",
           "kind": "arrow",
-          "line": 5265,
-          "endLine": 5280,
+          "line": 5275,
+          "endLine": 5290,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50177,8 +50215,8 @@
         {
           "name": "handleUninstallPlugin",
           "kind": "arrow",
-          "line": 5282,
-          "endLine": 5300,
+          "line": 5292,
+          "endLine": 5310,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50187,8 +50225,8 @@
         {
           "name": "openPluginCommandPreview",
           "kind": "arrow",
-          "line": 5302,
-          "endLine": 5323,
+          "line": 5312,
+          "endLine": 5333,
           "exported": false,
           "params": [
             "plugin",
@@ -50201,8 +50239,8 @@
         {
           "name": "openPluginToolPreview",
           "kind": "arrow",
-          "line": 5325,
-          "endLine": 5342,
+          "line": 5335,
+          "endLine": 5352,
           "exported": false,
           "params": [
             "plugin",
@@ -50215,8 +50253,8 @@
         {
           "name": "openPluginHelpDocPreview",
           "kind": "arrow",
-          "line": 5344,
-          "endLine": 5360,
+          "line": 5354,
+          "endLine": 5370,
           "exported": false,
           "params": [
             "plugin",
@@ -50229,8 +50267,8 @@
         {
           "name": "refreshUserSkills",
           "kind": "arrow",
-          "line": 5362,
-          "endLine": 5375,
+          "line": 5372,
+          "endLine": 5385,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50239,8 +50277,8 @@
         {
           "name": "refreshUserSkillsDeps",
           "kind": "arrow",
-          "line": 5377,
-          "endLine": 5390,
+          "line": 5387,
+          "endLine": 5400,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50249,8 +50287,8 @@
         {
           "name": "refreshSkillCuratorHistory",
           "kind": "arrow",
-          "line": 5392,
-          "endLine": 5405,
+          "line": 5402,
+          "endLine": 5415,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50259,8 +50297,8 @@
         {
           "name": "getUserSkillKey",
           "kind": "arrow",
-          "line": 5407,
-          "endLine": 5411,
+          "line": 5417,
+          "endLine": 5421,
           "exported": false,
           "params": [
             "skill"
@@ -50271,8 +50309,8 @@
         {
           "name": "toConfigurableUserSkill",
           "kind": "arrow",
-          "line": 5413,
-          "endLine": 5427,
+          "line": 5423,
+          "endLine": 5437,
           "exported": false,
           "params": [
             "skill"
@@ -50283,8 +50321,8 @@
         {
           "name": "getSkillVisibilityLabel",
           "kind": "arrow",
-          "line": 5469,
-          "endLine": 5483,
+          "line": 5479,
+          "endLine": 5493,
           "exported": false,
           "params": [
             "skill"
@@ -50295,8 +50333,8 @@
         {
           "name": "getSkillAccessAgentNames",
           "kind": "arrow",
-          "line": 5485,
-          "endLine": 5506,
+          "line": 5495,
+          "endLine": 5516,
           "exported": false,
           "params": [
             "skill"
@@ -50307,8 +50345,8 @@
         {
           "name": "resolveAgentName",
           "kind": "arrow",
-          "line": 5486,
-          "endLine": 5487,
+          "line": 5496,
+          "endLine": 5497,
           "exported": false,
           "params": [
             "agentId"
@@ -50319,8 +50357,8 @@
         {
           "name": "getSkillAccessLabel",
           "kind": "arrow",
-          "line": 5508,
-          "endLine": 5514,
+          "line": 5518,
+          "endLine": 5524,
           "exported": false,
           "params": [
             "skill"
@@ -50331,8 +50369,8 @@
         {
           "name": "getSkillLearningMetadata",
           "kind": "arrow",
-          "line": 5516,
-          "endLine": 5527,
+          "line": 5526,
+          "endLine": 5537,
           "exported": false,
           "params": [
             "skill"
@@ -50343,8 +50381,8 @@
         {
           "name": "handleRunUserSkillCurator",
           "kind": "arrow",
-          "line": 5536,
-          "endLine": 5551,
+          "line": 5546,
+          "endLine": 5561,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50353,8 +50391,8 @@
         {
           "name": "handleRollbackUserSkillToLatest",
           "kind": "arrow",
-          "line": 5553,
-          "endLine": 5584,
+          "line": 5563,
+          "endLine": 5594,
           "exported": false,
           "params": [
             "skill"
@@ -50365,8 +50403,8 @@
         {
           "name": "openShareUserSkill",
           "kind": "arrow",
-          "line": 5586,
-          "endLine": 5592,
+          "line": 5596,
+          "endLine": 5602,
           "exported": false,
           "params": [
             "skill"
@@ -50377,8 +50415,8 @@
         {
           "name": "toggleShareAgentId",
           "kind": "arrow",
-          "line": 5594,
-          "endLine": 5604,
+          "line": 5604,
+          "endLine": 5614,
           "exported": false,
           "params": [
             "agentId",
@@ -50390,8 +50428,8 @@
         {
           "name": "handleSaveShareUserSkill",
           "kind": "arrow",
-          "line": 5606,
-          "endLine": 5630,
+          "line": 5616,
+          "endLine": 5640,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50400,8 +50438,8 @@
         {
           "name": "openEditUserSkill",
           "kind": "arrow",
-          "line": 5632,
-          "endLine": 5648,
+          "line": 5642,
+          "endLine": 5658,
           "exported": false,
           "params": [
             "skill"
@@ -50412,8 +50450,8 @@
         {
           "name": "openConfigureUserSkill",
           "kind": "arrow",
-          "line": 5650,
-          "endLine": 5662,
+          "line": 5660,
+          "endLine": 5672,
           "exported": false,
           "params": [
             "skill"
@@ -50424,8 +50462,8 @@
         {
           "name": "handleSaveUserSkillConfig",
           "kind": "arrow",
-          "line": 5664,
-          "endLine": 5683,
+          "line": 5674,
+          "endLine": 5693,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50434,8 +50472,8 @@
         {
           "name": "handleInsertRequiredSkillConfig",
           "kind": "arrow",
-          "line": 5685,
-          "endLine": 5704,
+          "line": 5695,
+          "endLine": 5714,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50444,8 +50482,8 @@
         {
           "name": "openSkillAssistantDialog",
           "kind": "arrow",
-          "line": 5728,
-          "endLine": 5749,
+          "line": 5738,
+          "endLine": 5759,
           "exported": false,
           "params": [
             "params"
@@ -50456,8 +50494,8 @@
         {
           "name": "handleAskSkillAssistant",
           "kind": "arrow",
-          "line": 5751,
-          "endLine": 5787,
+          "line": 5761,
+          "endLine": 5797,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50466,8 +50504,8 @@
         {
           "name": "handleInstallUserSkillDep",
           "kind": "arrow",
-          "line": 5789,
-          "endLine": 5812,
+          "line": 5799,
+          "endLine": 5822,
           "exported": false,
           "params": [
             "skill",
@@ -50479,8 +50517,8 @@
         {
           "name": "handleDeleteUserSkill",
           "kind": "arrow",
-          "line": 5814,
-          "endLine": 5840,
+          "line": 5824,
+          "endLine": 5850,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50489,8 +50527,8 @@
         {
           "name": "handleCreateUserSkill",
           "kind": "arrow",
-          "line": 5842,
-          "endLine": 5876,
+          "line": 5852,
+          "endLine": 5886,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50499,8 +50537,8 @@
         {
           "name": "handleSaveUserSkill",
           "kind": "arrow",
-          "line": 5878,
-          "endLine": 5902,
+          "line": 5888,
+          "endLine": 5912,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50509,8 +50547,8 @@
         {
           "name": "resetImportZipState",
           "kind": "arrow",
-          "line": 5904,
-          "endLine": 5927,
+          "line": 5914,
+          "endLine": 5937,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50519,8 +50557,8 @@
         {
           "name": "handlePickImportZipLocal",
           "kind": "arrow",
-          "line": 5929,
-          "endLine": 5941,
+          "line": 5939,
+          "endLine": 5951,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50529,8 +50567,8 @@
         {
           "name": "handleInspectImportZip",
           "kind": "arrow",
-          "line": 5943,
-          "endLine": 5977,
+          "line": 5953,
+          "endLine": 5987,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50539,8 +50577,8 @@
         {
           "name": "handleInstallImportZip",
           "kind": "arrow",
-          "line": 5979,
-          "endLine": 6017,
+          "line": 5989,
+          "endLine": 6027,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50549,8 +50587,8 @@
         {
           "name": "handleInstallSkill",
           "kind": "arrow",
-          "line": 6019,
-          "endLine": 6032,
+          "line": 6029,
+          "endLine": 6042,
           "exported": false,
           "params": [
             "skillId"
@@ -50561,8 +50599,8 @@
         {
           "name": "handleUninstallSkill",
           "kind": "arrow",
-          "line": 6034,
-          "endLine": 6047,
+          "line": 6044,
+          "endLine": 6057,
           "exported": false,
           "params": [
             "skillId"
@@ -50573,8 +50611,8 @@
         {
           "name": "handleInstallAllSkills",
           "kind": "arrow",
-          "line": 6049,
-          "endLine": 6062,
+          "line": 6059,
+          "endLine": 6072,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50583,8 +50621,8 @@
         {
           "name": "handleRunInBackgroundToggle",
           "kind": "arrow",
-          "line": 6064,
-          "endLine": 6077,
+          "line": 6074,
+          "endLine": 6087,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50593,8 +50631,8 @@
         {
           "name": "handleLaunchAtLoginToggle",
           "kind": "arrow",
-          "line": 6079,
-          "endLine": 6092,
+          "line": 6089,
+          "endLine": 6102,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50603,8 +50641,8 @@
         {
           "name": "handleMobileNodesToggle",
           "kind": "arrow",
-          "line": 6094,
-          "endLine": 6109,
+          "line": 6104,
+          "endLine": 6119,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50613,8 +50651,8 @@
         {
           "name": "handleMobileNodesMaxPreviewChange",
           "kind": "arrow",
-          "line": 6111,
-          "endLine": 6124,
+          "line": 6121,
+          "endLine": 6134,
           "exported": false,
           "params": [
             "value"
@@ -50625,8 +50663,8 @@
         {
           "name": "handleMobileNodesNameBlur",
           "kind": "arrow",
-          "line": 6126,
-          "endLine": 6140,
+          "line": 6136,
+          "endLine": 6150,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50635,8 +50673,8 @@
         {
           "name": "handleWebhookBindModeChange",
           "kind": "arrow",
-          "line": 6142,
-          "endLine": 6154,
+          "line": 6152,
+          "endLine": 6164,
           "exported": false,
           "params": [
             "mode"
@@ -50647,8 +50685,8 @@
         {
           "name": "handleSaveBrowserProfile",
           "kind": "arrow",
-          "line": 6156,
-          "endLine": 6171,
+          "line": 6166,
+          "endLine": 6181,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50657,8 +50695,8 @@
         {
           "name": "handleSelectWorkspace",
           "kind": "arrow",
-          "line": 6173,
-          "endLine": 6187,
+          "line": 6183,
+          "endLine": 6197,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50667,8 +50705,8 @@
         {
           "name": "handleClearWorkspace",
           "kind": "arrow",
-          "line": 6189,
-          "endLine": 6201,
+          "line": 6199,
+          "endLine": 6211,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50677,8 +50715,8 @@
         {
           "name": "handleSaveLongTermMemory",
           "kind": "arrow",
-          "line": 6203,
-          "endLine": 6220,
+          "line": 6213,
+          "endLine": 6230,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50687,8 +50725,8 @@
         {
           "name": "handleSaveUserMemory",
           "kind": "arrow",
-          "line": 6222,
-          "endLine": 6239,
+          "line": 6232,
+          "endLine": 6249,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50697,8 +50735,8 @@
         {
           "name": "handleSaveDailyMemory",
           "kind": "arrow",
-          "line": 6241,
-          "endLine": 6261,
+          "line": 6251,
+          "endLine": 6271,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50707,8 +50745,8 @@
         {
           "name": "handleDailyDateChange",
           "kind": "arrow",
-          "line": 6263,
-          "endLine": 6281,
+          "line": 6273,
+          "endLine": 6291,
           "exported": false,
           "params": [
             "nextDate"
@@ -50719,8 +50757,8 @@
         {
           "name": "handleApplyMemoryChange",
           "kind": "arrow",
-          "line": 6283,
-          "endLine": 6298,
+          "line": 6293,
+          "endLine": 6308,
           "exported": false,
           "params": [
             "changeId"
@@ -50731,8 +50769,8 @@
         {
           "name": "handleRollbackMemoryChange",
           "kind": "arrow",
-          "line": 6300,
-          "endLine": 6315,
+          "line": 6310,
+          "endLine": 6325,
           "exported": false,
           "params": [
             "changeId"
@@ -50743,8 +50781,8 @@
         {
           "name": "handleSelectMemorySnapshot",
           "kind": "arrow",
-          "line": 6317,
-          "endLine": 6335,
+          "line": 6327,
+          "endLine": 6345,
           "exported": false,
           "params": [
             "fileName"
@@ -50755,8 +50793,8 @@
         {
           "name": "handleSaveMemorySnapshot",
           "kind": "arrow",
-          "line": 6337,
-          "endLine": 6360,
+          "line": 6347,
+          "endLine": 6370,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50765,8 +50803,8 @@
         {
           "name": "handleDeleteMemoryFile",
           "kind": "arrow",
-          "line": 6362,
-          "endLine": 6394,
+          "line": 6372,
+          "endLine": 6404,
           "exported": false,
           "params": [
             "kind",
@@ -50778,8 +50816,8 @@
         {
           "name": "handleSearchMemory",
           "kind": "arrow",
-          "line": 6396,
-          "endLine": 6416,
+          "line": 6406,
+          "endLine": 6426,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50788,8 +50826,8 @@
         {
           "name": "handleOpenMemoryTask",
           "kind": "arrow",
-          "line": 6418,
-          "endLine": 6421,
+          "line": 6428,
+          "endLine": 6431,
           "exported": false,
           "params": [
             "taskId"
@@ -50800,8 +50838,8 @@
         {
           "name": "normalizeGatewayChannel",
           "kind": "arrow",
-          "line": 6423,
-          "endLine": 6426,
+          "line": 6433,
+          "endLine": 6436,
           "exported": false,
           "params": [
             "value"
@@ -50812,8 +50850,8 @@
         {
           "name": "syncGatewayBindingTextFields",
           "kind": "arrow",
-          "line": 6428,
-          "endLine": 6455,
+          "line": 6438,
+          "endLine": 6465,
           "exported": false,
           "params": [
             "values"
@@ -50824,8 +50862,8 @@
         {
           "name": "readGatewayBindingTextFields",
           "kind": "arrow",
-          "line": 6457,
-          "endLine": 6463,
+          "line": 6467,
+          "endLine": 6473,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50834,8 +50872,8 @@
         {
           "name": "resetGatewayBindingEditor",
           "kind": "arrow",
-          "line": 6465,
-          "endLine": 6475,
+          "line": 6475,
+          "endLine": 6485,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50844,8 +50882,8 @@
         {
           "name": "syncGatewayRpcTextFields",
           "kind": "arrow",
-          "line": 6477,
-          "endLine": 6499,
+          "line": 6487,
+          "endLine": 6509,
           "exported": false,
           "params": [
             "values"
@@ -50856,8 +50894,8 @@
         {
           "name": "readGatewayRpcTextFields",
           "kind": "arrow",
-          "line": 6501,
-          "endLine": 6506,
+          "line": 6511,
+          "endLine": 6516,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50866,8 +50904,8 @@
         {
           "name": "syncGatewayConnectorTextFields",
           "kind": "arrow",
-          "line": 6508,
-          "endLine": 6575,
+          "line": 6518,
+          "endLine": 6585,
           "exported": false,
           "params": [
             "values"
@@ -50878,8 +50916,8 @@
         {
           "name": "readGatewayConnectorTextFields",
           "kind": "arrow",
-          "line": 6577,
-          "endLine": 6591,
+          "line": 6587,
+          "endLine": 6601,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50888,8 +50926,8 @@
         {
           "name": "syncAppConnectorTextFields",
           "kind": "arrow",
-          "line": 6593,
-          "endLine": 6645,
+          "line": 6603,
+          "endLine": 6655,
           "exported": false,
           "params": [
             "values"
@@ -50900,8 +50938,8 @@
         {
           "name": "readAppConnectorTextFields",
           "kind": "arrow",
-          "line": 6647,
-          "endLine": 6658,
+          "line": 6657,
+          "endLine": 6668,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50910,8 +50948,8 @@
         {
           "name": "syncUserSkillTextFields",
           "kind": "arrow",
-          "line": 6660,
-          "endLine": 6697,
+          "line": 6670,
+          "endLine": 6707,
           "exported": false,
           "params": [
             "values"
@@ -50922,8 +50960,8 @@
         {
           "name": "readUserSkillTextFields",
           "kind": "arrow",
-          "line": 6699,
-          "endLine": 6707,
+          "line": 6709,
+          "endLine": 6717,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50932,8 +50970,8 @@
         {
           "name": "syncSkillAssistantModelTextFields",
           "kind": "arrow",
-          "line": 6709,
-          "endLine": 6718,
+          "line": 6719,
+          "endLine": 6728,
           "exported": false,
           "params": [
             "values"
@@ -50944,8 +50982,8 @@
         {
           "name": "readSkillAssistantModelTextFields",
           "kind": "arrow",
-          "line": 6720,
-          "endLine": 6723,
+          "line": 6730,
+          "endLine": 6733,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50954,8 +50992,8 @@
         {
           "name": "syncAgentModelTextFields",
           "kind": "arrow",
-          "line": 6725,
-          "endLine": 6734,
+          "line": 6735,
+          "endLine": 6744,
           "exported": false,
           "params": [
             "values"
@@ -50966,8 +51004,8 @@
         {
           "name": "readAgentModelTextFields",
           "kind": "arrow",
-          "line": 6736,
-          "endLine": 6739,
+          "line": 6746,
+          "endLine": 6749,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50976,8 +51014,8 @@
         {
           "name": "syncAgentSubagentTextFields",
           "kind": "arrow",
-          "line": 6741,
-          "endLine": 6773,
+          "line": 6751,
+          "endLine": 6783,
           "exported": false,
           "params": [
             "values"
@@ -50988,8 +51026,8 @@
         {
           "name": "readAgentSubagentTextFields",
           "kind": "arrow",
-          "line": 6775,
-          "endLine": 6782,
+          "line": 6785,
+          "endLine": 6792,
           "exported": false,
           "params": [],
           "sps": false,
@@ -50998,8 +51036,8 @@
         {
           "name": "getFirstModelForProvider",
           "kind": "arrow",
-          "line": 6784,
-          "endLine": 6795,
+          "line": 6794,
+          "endLine": 6805,
           "exported": false,
           "params": [
             "providerId"
@@ -51010,8 +51048,8 @@
         {
           "name": "applyAgentModelForm",
           "kind": "arrow",
-          "line": 6797,
-          "endLine": 6809,
+          "line": 6807,
+          "endLine": 6819,
           "exported": false,
           "params": [
             "model"
@@ -51022,8 +51060,8 @@
         {
           "name": "applyAgentSubagentDefaultModelForm",
           "kind": "arrow",
-          "line": 6811,
-          "endLine": 6823,
+          "line": 6821,
+          "endLine": 6833,
           "exported": false,
           "params": [
             "model"
@@ -51034,8 +51072,8 @@
         {
           "name": "normalizeAgentSelectedModel",
           "kind": "arrow",
-          "line": 6825,
-          "endLine": 6847,
+          "line": 6835,
+          "endLine": 6857,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51044,8 +51082,8 @@
         {
           "name": "normalizeAgentSubagentDefaultModel",
           "kind": "arrow",
-          "line": 6849,
-          "endLine": 6878,
+          "line": 6859,
+          "endLine": 6888,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51054,8 +51092,8 @@
         {
           "name": "formatSelectedModelLabel",
           "kind": "arrow",
-          "line": 6880,
-          "endLine": 6890,
+          "line": 6890,
+          "endLine": 6900,
           "exported": false,
           "params": [
             "model"
@@ -51066,8 +51104,8 @@
         {
           "name": "handleAgentModelProviderChange",
           "kind": "arrow",
-          "line": 6892,
-          "endLine": 6918,
+          "line": 6902,
+          "endLine": 6928,
           "exported": false,
           "params": [
             "providerId"
@@ -51078,8 +51116,8 @@
         {
           "name": "handleAgentSubagentDefaultModelProviderChange",
           "kind": "arrow",
-          "line": 6920,
-          "endLine": 6946,
+          "line": 6930,
+          "endLine": 6956,
           "exported": false,
           "params": [
             "providerId"
@@ -51090,8 +51128,8 @@
         {
           "name": "setAgentBuilderInputValue",
           "kind": "arrow",
-          "line": 6948,
-          "endLine": 6955,
+          "line": 6958,
+          "endLine": 6965,
           "exported": false,
           "params": [
             "ref",
@@ -51103,8 +51141,8 @@
         {
           "name": "syncAgentBuilderTextFields",
           "kind": "arrow",
-          "line": 6957,
-          "endLine": 7014,
+          "line": 6967,
+          "endLine": 7024,
           "exported": false,
           "params": [
             "values"
@@ -51115,8 +51153,8 @@
         {
           "name": "readAgentBuilderTextFields",
           "kind": "arrow",
-          "line": 7016,
-          "endLine": 7028,
+          "line": 7026,
+          "endLine": 7038,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51125,8 +51163,8 @@
         {
           "name": "applyAgentBuilderModelForm",
           "kind": "arrow",
-          "line": 7030,
-          "endLine": 7045,
+          "line": 7040,
+          "endLine": 7055,
           "exported": false,
           "params": [
             "model"
@@ -51137,8 +51175,8 @@
         {
           "name": "normalizeAgentBuilderSelectedModel",
           "kind": "arrow",
-          "line": 7047,
-          "endLine": 7076,
+          "line": 7057,
+          "endLine": 7086,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51147,8 +51185,8 @@
         {
           "name": "getAgentBuilderEffectiveModel",
           "kind": "arrow",
-          "line": 7078,
-          "endLine": 7079,
+          "line": 7088,
+          "endLine": 7089,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51157,8 +51195,8 @@
         {
           "name": "handleAgentBuilderModelProviderChange",
           "kind": "arrow",
-          "line": 7081,
-          "endLine": 7105,
+          "line": 7091,
+          "endLine": 7115,
           "exported": false,
           "params": [
             "providerId"
@@ -51169,8 +51207,8 @@
         {
           "name": "applySkillAssistantModelForm",
           "kind": "arrow",
-          "line": 7107,
-          "endLine": 7119,
+          "line": 7117,
+          "endLine": 7129,
           "exported": false,
           "params": [
             "model"
@@ -51181,8 +51219,8 @@
         {
           "name": "normalizeSkillAssistantSelectedModel",
           "kind": "arrow",
-          "line": 7121,
-          "endLine": 7146,
+          "line": 7131,
+          "endLine": 7156,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51191,8 +51229,8 @@
         {
           "name": "handleSkillAssistantModelProviderChange",
           "kind": "arrow",
-          "line": 7148,
-          "endLine": 7172,
+          "line": 7158,
+          "endLine": 7182,
           "exported": false,
           "params": [
             "providerId"
@@ -51203,8 +51241,8 @@
         {
           "name": "handleSaveSkillAssistantModel",
           "kind": "arrow",
-          "line": 7174,
-          "endLine": 7202,
+          "line": 7184,
+          "endLine": 7212,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51213,8 +51251,8 @@
         {
           "name": "revertSkillAssistantModelChanges",
           "kind": "arrow",
-          "line": 7204,
-          "endLine": 7218,
+          "line": 7214,
+          "endLine": 7228,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51223,8 +51261,8 @@
         {
           "name": "parseIntegerSetting",
           "kind": "arrow",
-          "line": 7220,
-          "endLine": 7237,
+          "line": 7230,
+          "endLine": 7247,
           "exported": false,
           "params": [
             "rawValue",
@@ -51239,8 +51277,8 @@
         {
           "name": "parseTimeOfDaySetting",
           "kind": "arrow",
-          "line": 7239,
-          "endLine": 7245,
+          "line": 7249,
+          "endLine": 7255,
           "exported": false,
           "params": [
             "rawValue",
@@ -51253,8 +51291,8 @@
         {
           "name": "parseTimeZoneSetting",
           "kind": "arrow",
-          "line": 7247,
-          "endLine": 7258,
+          "line": 7257,
+          "endLine": 7268,
           "exported": false,
           "params": [
             "rawValue",
@@ -51267,8 +51305,8 @@
         {
           "name": "resetAgentForm",
           "kind": "arrow",
-          "line": 7260,
-          "endLine": 7340,
+          "line": 7270,
+          "endLine": 7350,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51277,8 +51315,8 @@
         {
           "name": "handleEditAgent",
           "kind": "arrow",
-          "line": 7342,
-          "endLine": 7450,
+          "line": 7352,
+          "endLine": 7460,
           "exported": false,
           "params": [
             "agent"
@@ -51289,8 +51327,8 @@
         {
           "name": "handleAgentAvatarImageDataUrlChange",
           "kind": "arrow",
-          "line": 7452,
-          "endLine": 7475,
+          "line": 7462,
+          "endLine": 7485,
           "exported": false,
           "params": [
             "imageDataUrl"
@@ -51301,8 +51339,8 @@
         {
           "name": "revertAgentPermissionProfileChanges",
           "kind": "arrow",
-          "line": 7477,
-          "endLine": 7518,
+          "line": 7487,
+          "endLine": 7528,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51311,8 +51349,8 @@
         {
           "name": "handleSelectAgentWorkspace",
           "kind": "arrow",
-          "line": 7520,
-          "endLine": 7533,
+          "line": 7530,
+          "endLine": 7543,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51321,8 +51359,8 @@
         {
           "name": "handleSaveAgent",
           "kind": "arrow",
-          "line": 7535,
-          "endLine": 7772,
+          "line": 7545,
+          "endLine": 7782,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51331,8 +51369,8 @@
         {
           "name": "handleDeleteAgent",
           "kind": "arrow",
-          "line": 7774,
-          "endLine": 7781,
+          "line": 7784,
+          "endLine": 7791,
           "exported": false,
           "params": [
             "agentId"
@@ -51343,8 +51381,8 @@
         {
           "name": "handleSetActiveAgent",
           "kind": "arrow",
-          "line": 7783,
-          "endLine": 7791,
+          "line": 7793,
+          "endLine": 7801,
           "exported": false,
           "params": [
             "agentId"
@@ -51355,8 +51393,8 @@
         {
           "name": "handleSetDefaultAgent",
           "kind": "arrow",
-          "line": 7793,
-          "endLine": 7800,
+          "line": 7803,
+          "endLine": 7810,
           "exported": false,
           "params": [
             "agentId"
@@ -51367,8 +51405,8 @@
         {
           "name": "handleToggleAgentAlwaysOn",
           "kind": "arrow",
-          "line": 7802,
-          "endLine": 7812,
+          "line": 7812,
+          "endLine": 7822,
           "exported": false,
           "params": [
             "agent",
@@ -51380,8 +51418,8 @@
         {
           "name": "handleToggleAgentDeferredToolDiscovery",
           "kind": "arrow",
-          "line": 7814,
-          "endLine": 7825,
+          "line": 7824,
+          "endLine": 7835,
           "exported": false,
           "params": [
             "agent",
@@ -51393,8 +51431,8 @@
         {
           "name": "handleRunChatToolCompatibilityCheck",
           "kind": "arrow",
-          "line": 7827,
-          "endLine": 7856,
+          "line": 7837,
+          "endLine": 7866,
           "exported": false,
           "params": [
             "agent"
@@ -51405,8 +51443,8 @@
         {
           "name": "resetAgentBuilderDraft",
           "kind": "arrow",
-          "line": 7858,
-          "endLine": 7897,
+          "line": 7868,
+          "endLine": 7907,
           "exported": false,
           "params": [
             "options"
@@ -51417,8 +51455,8 @@
         {
           "name": "applyAgentBuilderCloneSource",
           "kind": "arrow",
-          "line": 7899,
-          "endLine": 7957,
+          "line": 7909,
+          "endLine": 7967,
           "exported": false,
           "params": [
             "agent"
@@ -51429,8 +51467,8 @@
         {
           "name": "handleAgentBuilderCloneSourceChange",
           "kind": "arrow",
-          "line": 7959,
-          "endLine": 7970,
+          "line": 7969,
+          "endLine": 7980,
           "exported": false,
           "params": [
             "agentId"
@@ -51441,8 +51479,8 @@
         {
           "name": "toggleAgentBuilderToolset",
           "kind": "arrow",
-          "line": 7972,
-          "endLine": 7979,
+          "line": 7982,
+          "endLine": 7989,
           "exported": false,
           "params": [
             "toolsetId",
@@ -51454,8 +51492,8 @@
         {
           "name": "handleSelectAgentBuilderWorkspace",
           "kind": "arrow",
-          "line": 7981,
-          "endLine": 7992,
+          "line": 7991,
+          "endLine": 8002,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51464,8 +51502,8 @@
         {
           "name": "createAgentBuilderAppearance",
           "kind": "arrow",
-          "line": 7994,
-          "endLine": 8008,
+          "line": 8004,
+          "endLine": 8018,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51474,8 +51512,8 @@
         {
           "name": "handleSaveAgentBuilder",
           "kind": "arrow",
-          "line": 8010,
-          "endLine": 8115,
+          "line": 8020,
+          "endLine": 8125,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51484,8 +51522,8 @@
         {
           "name": "handleRunAgentBuilderReadinessCheck",
           "kind": "arrow",
-          "line": 8117,
-          "endLine": 8140,
+          "line": 8127,
+          "endLine": 8150,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51494,8 +51532,8 @@
         {
           "name": "refreshSchedules",
           "kind": "arrow",
-          "line": 8142,
-          "endLine": 8155,
+          "line": 8152,
+          "endLine": 8165,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51504,8 +51542,8 @@
         {
           "name": "setUncontrolledInputValue",
           "kind": "arrow",
-          "line": 8157,
-          "endLine": 8164,
+          "line": 8167,
+          "endLine": 8174,
           "exported": false,
           "params": [
             "ref",
@@ -51517,8 +51555,8 @@
         {
           "name": "syncScheduleFormValues",
           "kind": "arrow",
-          "line": 8166,
-          "endLine": 8203,
+          "line": 8176,
+          "endLine": 8213,
           "exported": false,
           "params": [
             "values"
@@ -51529,8 +51567,8 @@
         {
           "name": "readScheduleFormValues",
           "kind": "arrow",
-          "line": 8205,
-          "endLine": 8213,
+          "line": 8215,
+          "endLine": 8223,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51539,8 +51577,8 @@
         {
           "name": "handleDraftAutomationFromText",
           "kind": "arrow",
-          "line": 8215,
-          "endLine": 8241,
+          "line": 8225,
+          "endLine": 8251,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51549,8 +51587,8 @@
         {
           "name": "applyAutomationDraftToForm",
           "kind": "arrow",
-          "line": 8243,
-          "endLine": 8257,
+          "line": 8253,
+          "endLine": 8267,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51559,8 +51597,8 @@
         {
           "name": "saveAutomationDraft",
           "kind": "arrow",
-          "line": 8259,
-          "endLine": 8282,
+          "line": 8269,
+          "endLine": 8292,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51569,8 +51607,8 @@
         {
           "name": "resetScheduleForm",
           "kind": "arrow",
-          "line": 8284,
-          "endLine": 8295,
+          "line": 8294,
+          "endLine": 8305,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51579,8 +51617,8 @@
         {
           "name": "handleEditSchedule",
           "kind": "arrow",
-          "line": 8297,
-          "endLine": 8309,
+          "line": 8307,
+          "endLine": 8319,
           "exported": false,
           "params": [
             "schedule"
@@ -51591,8 +51629,8 @@
         {
           "name": "handleCreateSchedule",
           "kind": "arrow",
-          "line": 8311,
-          "endLine": 8345,
+          "line": 8321,
+          "endLine": 8355,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51601,8 +51639,8 @@
         {
           "name": "handleSelectScheduleFolder",
           "kind": "arrow",
-          "line": 8347,
-          "endLine": 8357,
+          "line": 8357,
+          "endLine": 8367,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51611,8 +51649,8 @@
         {
           "name": "handleToggleSchedule",
           "kind": "arrow",
-          "line": 8359,
-          "endLine": 8368,
+          "line": 8369,
+          "endLine": 8378,
           "exported": false,
           "params": [
             "scheduleId",
@@ -51624,8 +51662,8 @@
         {
           "name": "handleDeleteSchedule",
           "kind": "arrow",
-          "line": 8370,
-          "endLine": 8379,
+          "line": 8380,
+          "endLine": 8389,
           "exported": false,
           "params": [
             "scheduleId"
@@ -51636,8 +51674,8 @@
         {
           "name": "handleRunScheduleNow",
           "kind": "arrow",
-          "line": 8381,
-          "endLine": 8389,
+          "line": 8391,
+          "endLine": 8399,
           "exported": false,
           "params": [
             "scheduleId"
@@ -51648,8 +51686,8 @@
         {
           "name": "refreshDiscordStatus",
           "kind": "arrow",
-          "line": 8391,
-          "endLine": 8400,
+          "line": 8401,
+          "endLine": 8410,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51658,8 +51696,8 @@
         {
           "name": "refreshDiscordPairing",
           "kind": "arrow",
-          "line": 8402,
-          "endLine": 8413,
+          "line": 8412,
+          "endLine": 8423,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51668,8 +51706,8 @@
         {
           "name": "handleCopyDiscordPairingCode",
           "kind": "arrow",
-          "line": 8415,
-          "endLine": 8424,
+          "line": 8425,
+          "endLine": 8434,
           "exported": false,
           "params": [
             "code",
@@ -51682,8 +51720,8 @@
         {
           "name": "handleApproveDiscordPairing",
           "kind": "arrow",
-          "line": 8426,
-          "endLine": 8449,
+          "line": 8436,
+          "endLine": 8459,
           "exported": false,
           "params": [
             "userId",
@@ -51695,8 +51733,8 @@
         {
           "name": "handleSaveDiscordConfig",
           "kind": "arrow",
-          "line": 8451,
-          "endLine": 8484,
+          "line": 8461,
+          "endLine": 8494,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51705,8 +51743,8 @@
         {
           "name": "handleSaveDiscordToken",
           "kind": "arrow",
-          "line": 8486,
-          "endLine": 8509,
+          "line": 8496,
+          "endLine": 8519,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51715,8 +51753,8 @@
         {
           "name": "handleClearDiscordToken",
           "kind": "arrow",
-          "line": 8511,
-          "endLine": 8528,
+          "line": 8521,
+          "endLine": 8538,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51725,8 +51763,8 @@
         {
           "name": "refreshTelegramStatus",
           "kind": "arrow",
-          "line": 8530,
-          "endLine": 8539,
+          "line": 8540,
+          "endLine": 8549,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51735,8 +51773,8 @@
         {
           "name": "refreshTelegramPairing",
           "kind": "arrow",
-          "line": 8541,
-          "endLine": 8552,
+          "line": 8551,
+          "endLine": 8562,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51745,8 +51783,8 @@
         {
           "name": "handleCopyTelegramPairingCode",
           "kind": "arrow",
-          "line": 8554,
-          "endLine": 8563,
+          "line": 8564,
+          "endLine": 8573,
           "exported": false,
           "params": [
             "code",
@@ -51759,8 +51797,8 @@
         {
           "name": "handleApproveTelegramPairing",
           "kind": "arrow",
-          "line": 8565,
-          "endLine": 8591,
+          "line": 8575,
+          "endLine": 8601,
           "exported": false,
           "params": [
             "userId",
@@ -51772,8 +51810,8 @@
         {
           "name": "handleSaveTelegramConfig",
           "kind": "arrow",
-          "line": 8593,
-          "endLine": 8625,
+          "line": 8603,
+          "endLine": 8635,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51782,8 +51820,8 @@
         {
           "name": "handleSaveTelegramAccessPolicy",
           "kind": "arrow",
-          "line": 8627,
-          "endLine": 8664,
+          "line": 8637,
+          "endLine": 8674,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51792,8 +51830,8 @@
         {
           "name": "handleSaveTelegramToken",
           "kind": "arrow",
-          "line": 8666,
-          "endLine": 8689,
+          "line": 8676,
+          "endLine": 8699,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51802,8 +51840,8 @@
         {
           "name": "handleClearTelegramToken",
           "kind": "arrow",
-          "line": 8691,
-          "endLine": 8708,
+          "line": 8701,
+          "endLine": 8718,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51812,8 +51850,8 @@
         {
           "name": "refreshVoiceWake",
           "kind": "arrow",
-          "line": 8710,
-          "endLine": 8736,
+          "line": 8720,
+          "endLine": 8746,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51822,8 +51860,8 @@
         {
           "name": "handleSaveVoiceWake",
           "kind": "arrow",
-          "line": 8738,
-          "endLine": 8793,
+          "line": 8748,
+          "endLine": 8803,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51832,8 +51870,8 @@
         {
           "name": "handleSaveVoiceWakeAccessKey",
           "kind": "arrow",
-          "line": 8795,
-          "endLine": 8817,
+          "line": 8805,
+          "endLine": 8827,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51842,8 +51880,8 @@
         {
           "name": "handleClearVoiceWakeAccessKey",
           "kind": "arrow",
-          "line": 8819,
-          "endLine": 8835,
+          "line": 8829,
+          "endLine": 8845,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51852,8 +51890,8 @@
         {
           "name": "refreshNodePairing",
           "kind": "arrow",
-          "line": 8837,
-          "endLine": 8854,
+          "line": 8847,
+          "endLine": 8864,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51862,8 +51900,8 @@
         {
           "name": "handleCopyNodePairingValue",
           "kind": "arrow",
-          "line": 8856,
-          "endLine": 8864,
+          "line": 8866,
+          "endLine": 8874,
           "exported": false,
           "params": [
             "value",
@@ -51875,8 +51913,8 @@
         {
           "name": "handleApproveNodePairing",
           "kind": "arrow",
-          "line": 8866,
-          "endLine": 8881,
+          "line": 8876,
+          "endLine": 8891,
           "exported": false,
           "params": [
             "requestId"
@@ -51887,8 +51925,8 @@
         {
           "name": "handleRejectNodePairing",
           "kind": "arrow",
-          "line": 8883,
-          "endLine": 8895,
+          "line": 8893,
+          "endLine": 8905,
           "exported": false,
           "params": [
             "requestId"
@@ -51899,8 +51937,8 @@
         {
           "name": "requestSnapshotInternal",
           "kind": "arrow",
-          "line": 8897,
-          "endLine": 8958,
+          "line": 8907,
+          "endLine": 8968,
           "exported": false,
           "params": [
             "nodeId",
@@ -51912,8 +51950,8 @@
         {
           "name": "handleRequestNodeSnapshot",
           "kind": "arrow",
-          "line": 8960,
-          "endLine": 8962,
+          "line": 8970,
+          "endLine": 8972,
           "exported": false,
           "params": [
             "nodeId"
@@ -51924,8 +51962,8 @@
         {
           "name": "startLivePreview",
           "kind": "arrow",
-          "line": 8964,
-          "endLine": 8982,
+          "line": 8974,
+          "endLine": 8992,
           "exported": false,
           "params": [
             "nodeId"
@@ -51936,8 +51974,8 @@
         {
           "name": "stopLivePreview",
           "kind": "arrow",
-          "line": 8984,
-          "endLine": 8996,
+          "line": 8994,
+          "endLine": 9006,
           "exported": false,
           "params": [
             "nodeId"
@@ -51948,8 +51986,8 @@
         {
           "name": "buildBufferedUrl",
           "kind": "arrow",
-          "line": 8998,
-          "endLine": 9014,
+          "line": 9008,
+          "endLine": 9024,
           "exported": false,
           "params": [
             "nodeId",
@@ -51961,8 +51999,8 @@
         {
           "name": "resetScreenMedia",
           "kind": "arrow",
-          "line": 9016,
-          "endLine": 9038,
+          "line": 9026,
+          "endLine": 9048,
           "exported": false,
           "params": [
             "nodeId"
@@ -51973,8 +52011,8 @@
         {
           "name": "ensureScreenMedia",
           "kind": "arrow",
-          "line": 9040,
-          "endLine": 9090,
+          "line": 9050,
+          "endLine": 9100,
           "exported": false,
           "params": [
             "nodeId",
@@ -51986,8 +52024,8 @@
         {
           "name": "flush",
           "kind": "arrow",
-          "line": 9064,
-          "endLine": 9076,
+          "line": 9074,
+          "endLine": 9086,
           "exported": false,
           "params": [],
           "sps": false,
@@ -51996,8 +52034,8 @@
         {
           "name": "appendScreenChunk",
           "kind": "arrow",
-          "line": 9092,
-          "endLine": 9128,
+          "line": 9102,
+          "endLine": 9138,
           "exported": false,
           "params": [
             "nodeId",
@@ -52009,8 +52047,8 @@
         {
           "name": "tryPruneScreenBuffer",
           "kind": "arrow",
-          "line": 9130,
-          "endLine": 9152,
+          "line": 9140,
+          "endLine": 9162,
           "exported": false,
           "params": [
             "entry"
@@ -52021,8 +52059,8 @@
         {
           "name": "pollNodeStream",
           "kind": "arrow",
-          "line": 9154,
-          "endLine": 9208,
+          "line": 9164,
+          "endLine": 9218,
           "exported": false,
           "params": [
             "nodeId",
@@ -52034,8 +52072,8 @@
         {
           "name": "startStreamPolling",
           "kind": "arrow",
-          "line": 9210,
-          "endLine": 9218,
+          "line": 9220,
+          "endLine": 9228,
           "exported": false,
           "params": [
             "nodeId",
@@ -52047,8 +52085,8 @@
         {
           "name": "stopStreamPolling",
           "kind": "arrow",
-          "line": 9220,
-          "endLine": 9227,
+          "line": 9230,
+          "endLine": 9237,
           "exported": false,
           "params": [
             "nodeId",
@@ -52060,8 +52098,8 @@
         {
           "name": "handleStartMicStream",
           "kind": "arrow",
-          "line": 9229,
-          "endLine": 9244,
+          "line": 9239,
+          "endLine": 9254,
           "exported": false,
           "params": [
             "nodeId"
@@ -52072,8 +52110,8 @@
         {
           "name": "handleStopMicStream",
           "kind": "arrow",
-          "line": 9246,
-          "endLine": 9261,
+          "line": 9256,
+          "endLine": 9271,
           "exported": false,
           "params": [
             "nodeId"
@@ -52084,8 +52122,8 @@
         {
           "name": "handleStartScreenStream",
           "kind": "arrow",
-          "line": 9263,
-          "endLine": 9278,
+          "line": 9273,
+          "endLine": 9288,
           "exported": false,
           "params": [
             "nodeId"
@@ -52096,8 +52134,8 @@
         {
           "name": "handleStopScreenStream",
           "kind": "arrow",
-          "line": 9280,
-          "endLine": 9296,
+          "line": 9290,
+          "endLine": 9306,
           "exported": false,
           "params": [
             "nodeId"
@@ -52108,8 +52146,8 @@
         {
           "name": "handleRemovePairedNode",
           "kind": "arrow",
-          "line": 9298,
-          "endLine": 9357,
+          "line": 9308,
+          "endLine": 9367,
           "exported": false,
           "params": [
             "nodeId"
@@ -52120,8 +52158,8 @@
         {
           "name": "handleUpdatePairedNodeName",
           "kind": "arrow",
-          "line": 9359,
-          "endLine": 9399,
+          "line": 9369,
+          "endLine": 9409,
           "exported": false,
           "params": [
             "nodeId",
@@ -52133,8 +52171,8 @@
         {
           "name": "handleUpdatePairedNodeAiAccess",
           "kind": "arrow",
-          "line": 9401,
-          "endLine": 9413,
+          "line": 9411,
+          "endLine": 9423,
           "exported": false,
           "params": [
             "nodeId",
@@ -52146,8 +52184,8 @@
         {
           "name": "handleSaveSnapshot",
           "kind": "arrow",
-          "line": 9415,
-          "endLine": 9424,
+          "line": 9425,
+          "endLine": 9434,
           "exported": false,
           "params": [
             "nodeId"
@@ -52158,8 +52196,8 @@
         {
           "name": "handleSaveAudio",
           "kind": "arrow",
-          "line": 9426,
-          "endLine": 9457,
+          "line": 9436,
+          "endLine": 9467,
           "exported": false,
           "params": [
             "nodeId"
@@ -52170,8 +52208,8 @@
         {
           "name": "handleCopySnapshot",
           "kind": "arrow",
-          "line": 9459,
-          "endLine": 9469,
+          "line": 9469,
+          "endLine": 9479,
           "exported": false,
           "params": [
             "nodeId"
@@ -52182,8 +52220,8 @@
         {
           "name": "handleAttachSnapshot",
           "kind": "arrow",
-          "line": 9471,
-          "endLine": 9486,
+          "line": 9481,
+          "endLine": 9496,
           "exported": false,
           "params": [
             "nodeId"
@@ -52194,8 +52232,8 @@
         {
           "name": "handleClearSnapshot",
           "kind": "arrow",
-          "line": 9488,
-          "endLine": 9494,
+          "line": 9498,
+          "endLine": 9504,
           "exported": false,
           "params": [
             "nodeId"
@@ -52206,8 +52244,8 @@
         {
           "name": "refreshGatewayStatus",
           "kind": "arrow",
-          "line": 9510,
-          "endLine": 9541,
+          "line": 9520,
+          "endLine": 9551,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52216,8 +52254,8 @@
         {
           "name": "handleSaveGatewayConfig",
           "kind": "arrow",
-          "line": 9543,
-          "endLine": 9574,
+          "line": 9553,
+          "endLine": 9584,
           "exported": false,
           "params": [
             "silent"
@@ -52228,8 +52266,8 @@
         {
           "name": "handleSaveGatewayToken",
           "kind": "arrow",
-          "line": 9576,
-          "endLine": 9596,
+          "line": 9586,
+          "endLine": 9606,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52238,8 +52276,8 @@
         {
           "name": "handleGenerateGatewayToken",
           "kind": "arrow",
-          "line": 9598,
-          "endLine": 9620,
+          "line": 9608,
+          "endLine": 9630,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52248,8 +52286,8 @@
         {
           "name": "handleClearGatewayToken",
           "kind": "arrow",
-          "line": 9622,
-          "endLine": 9639,
+          "line": 9632,
+          "endLine": 9649,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52258,8 +52296,8 @@
         {
           "name": "handleSaveGatewayPassword",
           "kind": "arrow",
-          "line": 9641,
-          "endLine": 9661,
+          "line": 9651,
+          "endLine": 9671,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52268,8 +52306,8 @@
         {
           "name": "handleGenerateGatewayPassword",
           "kind": "arrow",
-          "line": 9663,
-          "endLine": 9685,
+          "line": 9673,
+          "endLine": 9695,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52278,8 +52316,8 @@
         {
           "name": "handleClearGatewayPassword",
           "kind": "arrow",
-          "line": 9687,
-          "endLine": 9704,
+          "line": 9697,
+          "endLine": 9714,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52288,8 +52326,8 @@
         {
           "name": "handleCopyGatewayValue",
           "kind": "arrow",
-          "line": 9706,
-          "endLine": 9717,
+          "line": 9716,
+          "endLine": 9727,
           "exported": false,
           "params": [
             "value",
@@ -52301,8 +52339,8 @@
         {
           "name": "handleCopyGatewayToken",
           "kind": "arrow",
-          "line": 9719,
-          "endLine": 9727,
+          "line": 9729,
+          "endLine": 9737,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52311,8 +52349,8 @@
         {
           "name": "handleOpenGatewayUrl",
           "kind": "arrow",
-          "line": 9729,
-          "endLine": 9737,
+          "line": 9739,
+          "endLine": 9747,
           "exported": false,
           "params": [
             "url"
@@ -52323,8 +52361,8 @@
         {
           "name": "refreshGatewayBindings",
           "kind": "arrow",
-          "line": 9739,
-          "endLine": 9752,
+          "line": 9749,
+          "endLine": 9762,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52333,8 +52371,8 @@
         {
           "name": "refreshGatewaySessions",
           "kind": "arrow",
-          "line": 9754,
-          "endLine": 9768,
+          "line": 9764,
+          "endLine": 9778,
           "exported": false,
           "params": [
             "agentId"
@@ -52345,8 +52383,8 @@
         {
           "name": "refreshGatewayRuns",
           "kind": "arrow",
-          "line": 9770,
-          "endLine": 9784,
+          "line": 9780,
+          "endLine": 9794,
           "exported": false,
           "params": [
             "agentId"
@@ -52357,8 +52395,8 @@
         {
           "name": "handleEditGatewayBinding",
           "kind": "arrow",
-          "line": 9786,
-          "endLine": 9797,
+          "line": 9796,
+          "endLine": 9807,
           "exported": false,
           "params": [
             "binding"
@@ -52369,8 +52407,8 @@
         {
           "name": "handleSaveGatewayBinding",
           "kind": "arrow",
-          "line": 9799,
-          "endLine": 9845,
+          "line": 9809,
+          "endLine": 9855,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52379,8 +52417,8 @@
         {
           "name": "handleDeleteGatewayBinding",
           "kind": "arrow",
-          "line": 9847,
-          "endLine": 9863,
+          "line": 9857,
+          "endLine": 9873,
           "exported": false,
           "params": [
             "bindingId"
@@ -52391,8 +52429,8 @@
         {
           "name": "handleDeleteGatewaySession",
           "kind": "arrow",
-          "line": 9865,
-          "endLine": 9878,
+          "line": 9875,
+          "endLine": 9888,
           "exported": false,
           "params": [
             "sessionKey"
@@ -52403,8 +52441,8 @@
         {
           "name": "handleLookupGatewayRun",
           "kind": "arrow",
-          "line": 9880,
-          "endLine": 9899,
+          "line": 9890,
+          "endLine": 9909,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52413,8 +52451,8 @@
         {
           "name": "applyGatewayRpcPreset",
           "kind": "arrow",
-          "line": 9901,
-          "endLine": 9903,
+          "line": 9911,
+          "endLine": 9913,
           "exported": false,
           "params": [
             "method",
@@ -52426,8 +52464,8 @@
         {
           "name": "handleRunGatewayRpc",
           "kind": "arrow",
-          "line": 9905,
-          "endLine": 9980,
+          "line": 9915,
+          "endLine": 9990,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52436,8 +52474,8 @@
         {
           "name": "refreshGatewayConnectorExtensions",
           "kind": "arrow",
-          "line": 9982,
-          "endLine": 10016,
+          "line": 9992,
+          "endLine": 10026,
           "exported": false,
           "params": [
             "options"
@@ -52448,8 +52486,8 @@
         {
           "name": "formatGatewayConnectorMetadataText",
           "kind": "arrow",
-          "line": 10018,
-          "endLine": 10035,
+          "line": 10028,
+          "endLine": 10045,
           "exported": false,
           "params": [
             "metadata",
@@ -52461,8 +52499,8 @@
         {
           "name": "handleMergeGatewayConnectorMetadataTemplate",
           "kind": "arrow",
-          "line": 10037,
-          "endLine": 10057,
+          "line": 10047,
+          "endLine": 10067,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52471,8 +52509,8 @@
         {
           "name": "handleReplaceGatewayConnectorMetadataTemplate",
           "kind": "arrow",
-          "line": 10059,
-          "endLine": 10064,
+          "line": 10069,
+          "endLine": 10074,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52481,8 +52519,8 @@
         {
           "name": "handleSaveGatewayConnectorConfig",
           "kind": "arrow",
-          "line": 10066,
-          "endLine": 10132,
+          "line": 10076,
+          "endLine": 10142,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52491,8 +52529,8 @@
         {
           "name": "handleSaveGatewayConnectorSecret",
           "kind": "arrow",
-          "line": 10134,
-          "endLine": 10159,
+          "line": 10144,
+          "endLine": 10169,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52501,8 +52539,8 @@
         {
           "name": "handleGenerateGatewayConnectorSecret",
           "kind": "arrow",
-          "line": 10161,
-          "endLine": 10183,
+          "line": 10171,
+          "endLine": 10193,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52511,8 +52549,8 @@
         {
           "name": "handleClearGatewayConnectorSecret",
           "kind": "arrow",
-          "line": 10185,
-          "endLine": 10204,
+          "line": 10195,
+          "endLine": 10214,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52521,8 +52559,8 @@
         {
           "name": "handleClearGatewayConnectorDiscovery",
           "kind": "arrow",
-          "line": 10206,
-          "endLine": 10227,
+          "line": 10216,
+          "endLine": 10237,
           "exported": false,
           "params": [
             "scope"
@@ -52533,8 +52571,8 @@
         {
           "name": "handleRestartGatewayConnectorRuntime",
           "kind": "arrow",
-          "line": 10229,
-          "endLine": 10247,
+          "line": 10239,
+          "endLine": 10257,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52543,8 +52581,8 @@
         {
           "name": "handleTestGatewayConnectorRuntime",
           "kind": "arrow",
-          "line": 10249,
-          "endLine": 10271,
+          "line": 10259,
+          "endLine": 10281,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52553,8 +52591,8 @@
         {
           "name": "handleDiscoverGatewayConnectorRuntimeTargets",
           "kind": "arrow",
-          "line": 10273,
-          "endLine": 10292,
+          "line": 10283,
+          "endLine": 10302,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52563,8 +52601,8 @@
         {
           "name": "handleCreateGatewayConnectorInstance",
           "kind": "arrow",
-          "line": 10294,
-          "endLine": 10319,
+          "line": 10304,
+          "endLine": 10329,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52573,8 +52611,8 @@
         {
           "name": "handleDeleteGatewayConnectorInstance",
           "kind": "arrow",
-          "line": 10321,
-          "endLine": 10341,
+          "line": 10331,
+          "endLine": 10351,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52583,8 +52621,8 @@
         {
           "name": "handleApplyDiscoveredTargetsToAllowlist",
           "kind": "arrow",
-          "line": 10343,
-          "endLine": 10350,
+          "line": 10353,
+          "endLine": 10360,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52593,8 +52631,8 @@
         {
           "name": "refreshAppConnectorExtensions",
           "kind": "arrow",
-          "line": 10352,
-          "endLine": 10378,
+          "line": 10362,
+          "endLine": 10388,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52603,8 +52641,8 @@
         {
           "name": "stopAppConnectorOAuthPolling",
           "kind": "arrow",
-          "line": 10380,
-          "endLine": 10385,
+          "line": 10390,
+          "endLine": 10395,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52613,8 +52651,8 @@
         {
           "name": "beginAppConnectorOAuthPolling",
           "kind": "arrow",
-          "line": 10387,
-          "endLine": 10420,
+          "line": 10397,
+          "endLine": 10430,
           "exported": false,
           "params": [
             "flowId"
@@ -52625,8 +52663,8 @@
         {
           "name": "handleBuildDiffEnforcementModeChange",
           "kind": "arrow",
-          "line": 10422,
-          "endLine": 10435,
+          "line": 10432,
+          "endLine": 10445,
           "exported": false,
           "params": [
             "mode"
@@ -52637,8 +52675,8 @@
         {
           "name": "handleSaveAppConnectorOAuthClientSecret",
           "kind": "arrow",
-          "line": 10437,
-          "endLine": 10462,
+          "line": 10447,
+          "endLine": 10472,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52647,8 +52685,8 @@
         {
           "name": "handleClearAppConnectorOAuthClientSecret",
           "kind": "arrow",
-          "line": 10464,
-          "endLine": 10483,
+          "line": 10474,
+          "endLine": 10493,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52657,8 +52695,8 @@
         {
           "name": "handleStartAppConnectorOAuth",
           "kind": "arrow",
-          "line": 10485,
-          "endLine": 10541,
+          "line": 10495,
+          "endLine": 10551,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52667,8 +52705,8 @@
         {
           "name": "handleDisconnectAppConnectorOAuth",
           "kind": "arrow",
-          "line": 10543,
-          "endLine": 10567,
+          "line": 10553,
+          "endLine": 10577,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52677,8 +52715,8 @@
         {
           "name": "handleSelectObsidianVaultFolder",
           "kind": "arrow",
-          "line": 10569,
-          "endLine": 10584,
+          "line": 10579,
+          "endLine": 10594,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52687,8 +52725,8 @@
         {
           "name": "handleSendEmailTriggerTestEvent",
           "kind": "arrow",
-          "line": 10586,
-          "endLine": 10614,
+          "line": 10596,
+          "endLine": 10624,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52697,8 +52735,8 @@
         {
           "name": "handleSaveAppConnectorConfig",
           "kind": "arrow",
-          "line": 10616,
-          "endLine": 10695,
+          "line": 10626,
+          "endLine": 10705,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52707,8 +52745,8 @@
         {
           "name": "handleSaveAppConnectorSecret",
           "kind": "arrow",
-          "line": 10697,
-          "endLine": 10722,
+          "line": 10707,
+          "endLine": 10732,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52717,8 +52755,8 @@
         {
           "name": "handleGenerateAppConnectorSecret",
           "kind": "arrow",
-          "line": 10724,
-          "endLine": 10746,
+          "line": 10734,
+          "endLine": 10756,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52727,8 +52765,8 @@
         {
           "name": "handleClearAppConnectorSecret",
           "kind": "arrow",
-          "line": 10748,
-          "endLine": 10767,
+          "line": 10758,
+          "endLine": 10777,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52737,8 +52775,8 @@
         {
           "name": "handleTestAppConnectorRuntime",
           "kind": "arrow",
-          "line": 10769,
-          "endLine": 10791,
+          "line": 10779,
+          "endLine": 10801,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52747,8 +52785,8 @@
         {
           "name": "handleCreateAppConnectorInstance",
           "kind": "arrow",
-          "line": 10793,
-          "endLine": 10818,
+          "line": 10803,
+          "endLine": 10828,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52757,8 +52795,8 @@
         {
           "name": "handleDeleteAppConnectorInstance",
           "kind": "arrow",
-          "line": 10820,
-          "endLine": 10840,
+          "line": 10830,
+          "endLine": 10850,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52767,8 +52805,8 @@
         {
           "name": "handleCopyWebhook",
           "kind": "arrow",
-          "line": 10857,
-          "endLine": 10865,
+          "line": 10867,
+          "endLine": 10875,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52777,8 +52815,8 @@
         {
           "name": "handleCopyAppConnectorOAuthRedirectUris",
           "kind": "arrow",
-          "line": 10867,
-          "endLine": 10883,
+          "line": 10877,
+          "endLine": 10893,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52787,8 +52825,8 @@
         {
           "name": "handleOpenAppConnectorOAuthAuthorizeUrl",
           "kind": "arrow",
-          "line": 10885,
-          "endLine": 10893,
+          "line": 10895,
+          "endLine": 10903,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52797,8 +52835,8 @@
         {
           "name": "handleCopyAppConnectorOAuthAuthorizeUrl",
           "kind": "arrow",
-          "line": 10895,
-          "endLine": 10905,
+          "line": 10905,
+          "endLine": 10915,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52807,8 +52845,8 @@
         {
           "name": "handleOpenWebchat",
           "kind": "arrow",
-          "line": 10907,
-          "endLine": 10916,
+          "line": 10917,
+          "endLine": 10926,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52817,8 +52855,8 @@
         {
           "name": "runDoctorChecks",
           "kind": "arrow",
-          "line": 10918,
-          "endLine": 11007,
+          "line": 10928,
+          "endLine": 11017,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52827,8 +52865,8 @@
         {
           "name": "formatBytes",
           "kind": "arrow",
-          "line": 11009,
-          "endLine": 11012,
+          "line": 11019,
+          "endLine": 11022,
           "exported": false,
           "params": [
             "bytes"
@@ -52839,8 +52877,8 @@
         {
           "name": "resolveBadgeColor",
           "kind": "arrow",
-          "line": 11024,
-          "endLine": 11025,
+          "line": 11034,
+          "endLine": 11035,
           "exported": false,
           "params": [
             "nodeId",
@@ -52852,8 +52890,8 @@
         {
           "name": "resolveBadgeIcon",
           "kind": "arrow",
-          "line": 11027,
-          "endLine": 11028,
+          "line": 11037,
+          "endLine": 11038,
           "exported": false,
           "params": [
             "nodeId",
@@ -52865,8 +52903,8 @@
         {
           "name": "getReadableTextColor",
           "kind": "arrow",
-          "line": 11030,
-          "endLine": 11038,
+          "line": 11040,
+          "endLine": 11048,
           "exported": false,
           "params": [
             "hex"
@@ -52877,8 +52915,8 @@
         {
           "name": "describeNodeLastSeen",
           "kind": "arrow",
-          "line": 11040,
-          "endLine": 11047,
+          "line": 11050,
+          "endLine": 11057,
           "exported": false,
           "params": [
             "lastConnectedAtMs"
@@ -52889,8 +52927,8 @@
         {
           "name": "formatNodeCommandError",
           "kind": "arrow",
-          "line": 11049,
-          "endLine": 11054,
+          "line": 11059,
+          "endLine": 11064,
           "exported": false,
           "params": [
             "err",
@@ -52902,8 +52940,8 @@
         {
           "name": "getAgentBuilderReadinessBadgeClass",
           "kind": "arrow",
-          "line": 11205,
-          "endLine": 11209,
+          "line": 11215,
+          "endLine": 11219,
           "exported": false,
           "params": [
             "status"
@@ -52914,8 +52952,8 @@
         {
           "name": "getUsageInputHitCost",
           "kind": "arrow",
-          "line": 11213,
-          "endLine": 11214,
+          "line": 11223,
+          "endLine": 11224,
           "exported": false,
           "params": [
             "row"
@@ -52926,8 +52964,8 @@
         {
           "name": "getUsageInputMissCost",
           "kind": "arrow",
-          "line": 11215,
-          "endLine": 11218,
+          "line": 11225,
+          "endLine": 11228,
           "exported": false,
           "params": [
             "row"
@@ -52938,8 +52976,8 @@
         {
           "name": "formatUsagePer1kCost",
           "kind": "arrow",
-          "line": 11219,
-          "endLine": 11220,
+          "line": 11229,
+          "endLine": 11230,
           "exported": false,
           "params": [
             "value"
@@ -52950,8 +52988,8 @@
         {
           "name": "updateUsagePricing",
           "kind": "arrow",
-          "line": 11222,
-          "endLine": 11229,
+          "line": 11232,
+          "endLine": 11239,
           "exported": false,
           "params": [
             "updater"
@@ -52962,8 +53000,8 @@
         {
           "name": "handleSaveUsagePricing",
           "kind": "arrow",
-          "line": 11231,
-          "endLine": 11247,
+          "line": 11241,
+          "endLine": 11257,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52972,8 +53010,8 @@
         {
           "name": "openAutoFillPicker",
           "kind": "arrow",
-          "line": 11249,
-          "endLine": 11262,
+          "line": 11259,
+          "endLine": 11272,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52982,8 +53020,8 @@
         {
           "name": "handleAutoFillUsagePricing",
           "kind": "arrow",
-          "line": 11264,
-          "endLine": 11286,
+          "line": 11274,
+          "endLine": 11296,
           "exported": false,
           "params": [],
           "sps": false,
@@ -52992,8 +53030,8 @@
         {
           "name": "applyUsageAutofill",
           "kind": "arrow",
-          "line": 11288,
-          "endLine": 11339,
+          "line": 11298,
+          "endLine": 11349,
           "exported": false,
           "params": [],
           "sps": false,
@@ -53002,8 +53040,8 @@
         {
           "name": "getSettingsSectionSummary",
           "kind": "arrow",
-          "line": 11353,
-          "endLine": 11452,
+          "line": 11363,
+          "endLine": 11462,
           "exported": false,
           "params": [
             "heading"
@@ -53014,8 +53052,8 @@
         {
           "name": "getActiveMonthlyUsageBudget",
           "kind": "arrow",
-          "line": 11454,
-          "endLine": 11455,
+          "line": 11464,
+          "endLine": 11465,
           "exported": false,
           "params": [
             "settings"
@@ -53026,8 +53064,8 @@
         {
           "name": "createUsageBudgetSettings",
           "kind": "arrow",
-          "line": 11457,
-          "endLine": 11484,
+          "line": 11467,
+          "endLine": 11494,
           "exported": false,
           "params": [
             "current",
@@ -53040,8 +53078,8 @@
         {
           "name": "getUsageBudgetAmountInputValue",
           "kind": "arrow",
-          "line": 11486,
-          "endLine": 11489,
+          "line": 11496,
+          "endLine": 11499,
           "exported": false,
           "params": [],
           "sps": false,
@@ -53050,8 +53088,8 @@
         {
           "name": "syncUsageBudgetAmountInput",
           "kind": "arrow",
-          "line": 11491,
-          "endLine": 11496,
+          "line": 11501,
+          "endLine": 11506,
           "exported": false,
           "params": [
             "settings"
@@ -53062,8 +53100,8 @@
         {
           "name": "handleSaveUsageBudgets",
           "kind": "arrow",
-          "line": 11498,
-          "endLine": 11519,
+          "line": 11508,
+          "endLine": 11529,
           "exported": false,
           "params": [],
           "sps": false,
@@ -53072,8 +53110,8 @@
         {
           "name": "updateUsageBudgetAmount",
           "kind": "arrow",
-          "line": 11521,
-          "endLine": 11523,
+          "line": 11531,
+          "endLine": 11533,
           "exported": false,
           "params": [
             "amountText"
@@ -53084,8 +53122,8 @@
         {
           "name": "updateUsageBudgetMode",
           "kind": "arrow",
-          "line": 11525,
-          "endLine": 11527,
+          "line": 11535,
+          "endLine": 11537,
           "exported": false,
           "params": [
             "mode"
@@ -53096,8 +53134,8 @@
         {
           "name": "isSettingsSectionExpandedByHeading",
           "kind": "arrow",
-          "line": 11540,
-          "endLine": 11548,
+          "line": 11550,
+          "endLine": 11558,
           "exported": false,
           "params": [
             "heading"
@@ -53108,20 +53146,26 @@
         {
           "name": "renderCollapsibleSettingsSections",
           "kind": "arrow",
-          "line": 11550,
-          "endLine": 11922,
+          "line": 11567,
+          "endLine": 11939,
           "exported": false,
           "params": [
             "children"
           ],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "params",
+            "returns",
+            "sideEffects",
+            "sps",
+            "what"
+          ]
         },
         {
           "name": "isNonCollapsibleSection",
           "kind": "arrow",
-          "line": 11625,
-          "endLine": 11625,
+          "line": 11642,
+          "endLine": 11642,
           "exported": false,
           "params": [
             "section"
@@ -53132,8 +53176,8 @@
         {
           "name": "scrollToSettingsSection",
           "kind": "arrow",
-          "line": 11652,
-          "endLine": 11679,
+          "line": 11669,
+          "endLine": 11696,
           "exported": false,
           "params": [
             "sectionId"
@@ -53144,8 +53188,8 @@
         {
           "name": "scrollNow",
           "kind": "arrow",
-          "line": 11662,
-          "endLine": 11675,
+          "line": 11679,
+          "endLine": 11692,
           "exported": false,
           "params": [],
           "sps": false,
@@ -53154,8 +53198,8 @@
         {
           "name": "getLatestRow",
           "kind": "arrow",
-          "line": 12983,
-          "endLine": 12992,
+          "line": 13000,
+          "endLine": 13009,
           "exported": false,
           "params": [
             "model"
@@ -53166,8 +53210,8 @@
         {
           "name": "upsertRow",
           "kind": "arrow",
-          "line": 12994,
-          "endLine": 13024,
+          "line": 13011,
+          "endLine": 13041,
           "exported": false,
           "params": [
             "model",
@@ -63197,7 +63241,7 @@
     },
     {
       "path": "apps/desktop/src/renderer/pages/Execution.tsx",
-      "lines": 7729,
+      "lines": 7735,
       "functions": [
         {
           "name": "createConversationMapFullText",
@@ -64011,18 +64055,23 @@
         {
           "name": "ExecutionPage",
           "kind": "function",
-          "line": 2092,
-          "endLine": 6135,
+          "line": 2098,
+          "endLine": 6141,
           "exported": true,
           "params": [],
-          "sps": false,
-          "spsTags": []
+          "sps": true,
+          "spsTags": [
+            "returns",
+            "sideEffects",
+            "sps",
+            "what"
+          ]
         },
         {
           "name": "findMessageIndexAtOrAfter",
           "kind": "arrow",
-          "line": 2270,
-          "endLine": 2285,
+          "line": 2276,
+          "endLine": 2291,
           "exported": false,
           "params": [
             "timestampMs"
@@ -64033,8 +64082,8 @@
         {
           "name": "shouldScanAssetsForNavigator",
           "kind": "arrow",
-          "line": 2287,
-          "endLine": 2290,
+          "line": 2293,
+          "endLine": 2296,
           "exported": false,
           "params": [
             "messageIndex"
@@ -64045,8 +64094,8 @@
         {
           "name": "addEntry",
           "kind": "arrow",
-          "line": 2292,
-          "endLine": 2295,
+          "line": 2298,
+          "endLine": 2301,
           "exported": false,
           "params": [
             "entry"
@@ -64057,8 +64106,8 @@
         {
           "name": "handleTaskStop",
           "kind": "arrow",
-          "line": 2577,
-          "endLine": 2579,
+          "line": 2583,
+          "endLine": 2585,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64067,8 +64116,8 @@
         {
           "name": "handleTaskSaveSkill",
           "kind": "arrow",
-          "line": 2580,
-          "endLine": 2584,
+          "line": 2586,
+          "endLine": 2590,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64077,8 +64126,8 @@
         {
           "name": "handleSubagentsRefresh",
           "kind": "arrow",
-          "line": 2585,
-          "endLine": 2587,
+          "line": 2591,
+          "endLine": 2593,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64087,8 +64136,8 @@
         {
           "name": "loadModelState",
           "kind": "arrow",
-          "line": 2955,
-          "endLine": 2999,
+          "line": 2961,
+          "endLine": 3005,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64097,8 +64146,8 @@
         {
           "name": "handleSelectedModelChanged",
           "kind": "arrow",
-          "line": 3008,
-          "endLine": 3011,
+          "line": 3014,
+          "endLine": 3017,
           "exported": false,
           "params": [
             "event"
@@ -64109,8 +64158,8 @@
         {
           "name": "appendToTask",
           "kind": "arrow",
-          "line": 3178,
-          "endLine": 3184,
+          "line": 3184,
+          "endLine": 3190,
           "exported": false,
           "params": [
             "task"
@@ -64121,8 +64170,8 @@
         {
           "name": "handleContinue",
           "kind": "arrow",
-          "line": 3460,
-          "endLine": 3463,
+          "line": 3466,
+          "endLine": 3469,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64131,8 +64180,8 @@
         {
           "name": "handleSelectSavedPrompt",
           "kind": "arrow",
-          "line": 3500,
-          "endLine": 3503,
+          "line": 3506,
+          "endLine": 3509,
           "exported": false,
           "params": [
             "content"
@@ -64143,8 +64192,8 @@
         {
           "name": "handleSavePrompt",
           "kind": "arrow",
-          "line": 3505,
-          "endLine": 3509,
+          "line": 3511,
+          "endLine": 3515,
           "exported": false,
           "params": [
             "content"
@@ -64155,8 +64204,8 @@
         {
           "name": "handleConfirmSavePrompt",
           "kind": "arrow",
-          "line": 3511,
-          "endLine": 3518,
+          "line": 3517,
+          "endLine": 3524,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64165,8 +64214,8 @@
         {
           "name": "handleAgentPickerOpen",
           "kind": "arrow",
-          "line": 4456,
-          "endLine": 4458,
+          "line": 4462,
+          "endLine": 4464,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64175,8 +64224,8 @@
         {
           "name": "handleProjectPickerOpen",
           "kind": "arrow",
-          "line": 4459,
-          "endLine": 4462,
+          "line": 4465,
+          "endLine": 4468,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64185,8 +64234,8 @@
         {
           "name": "handleWorkboardOpen",
           "kind": "arrow",
-          "line": 4463,
-          "endLine": 4463,
+          "line": 4469,
+          "endLine": 4469,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64195,8 +64244,8 @@
         {
           "name": "handleSaveNote",
           "kind": "arrow",
-          "line": 4464,
-          "endLine": 4474,
+          "line": 4470,
+          "endLine": 4480,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64205,8 +64254,8 @@
         {
           "name": "handleExportOpen",
           "kind": "arrow",
-          "line": 4475,
-          "endLine": 4485,
+          "line": 4481,
+          "endLine": 4491,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64215,8 +64264,8 @@
         {
           "name": "areAssistantReactionsEqual",
           "kind": "function",
-          "line": 6179,
-          "endLine": 6190,
+          "line": 6185,
+          "endLine": 6196,
           "exported": false,
           "params": [
             "a",
@@ -64228,8 +64277,8 @@
         {
           "name": "areSavedNoteAssetsEqual",
           "kind": "function",
-          "line": 6192,
-          "endLine": 6208,
+          "line": 6198,
+          "endLine": 6214,
           "exported": false,
           "params": [
             "a",
@@ -64241,8 +64290,8 @@
         {
           "name": "MessageBubble",
           "kind": "function-expression",
-          "line": 6211,
-          "endLine": 7728,
+          "line": 6217,
+          "endLine": 7734,
           "exported": false,
           "params": [
             "message",
@@ -64291,8 +64340,8 @@
         {
           "name": "handleKeyDown",
           "kind": "arrow",
-          "line": 6427,
-          "endLine": 6435,
+          "line": 6433,
+          "endLine": 6441,
           "exported": false,
           "params": [
             "event"
@@ -64303,8 +64352,8 @@
         {
           "name": "copyAssetLink",
           "kind": "arrow",
-          "line": 6657,
-          "endLine": 6659,
+          "line": 6663,
+          "endLine": 6665,
           "exported": false,
           "params": [
             "value"
@@ -64315,8 +64364,8 @@
         {
           "name": "renderAssistantAvatarHeader",
           "kind": "arrow",
-          "line": 6950,
-          "endLine": 6998,
+          "line": 6956,
+          "endLine": 7004,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64325,8 +64374,8 @@
         {
           "name": "renderAssistantFooter",
           "kind": "arrow",
-          "line": 7000,
-          "endLine": 7104,
+          "line": 7006,
+          "endLine": 7110,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64335,8 +64384,8 @@
         {
           "name": "renderContinueButton",
           "kind": "arrow",
-          "line": 7106,
-          "endLine": 7129,
+          "line": 7112,
+          "endLine": 7135,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64345,8 +64394,8 @@
         {
           "name": "renderAssistantReasoningBubble",
           "kind": "arrow",
-          "line": 7131,
-          "endLine": 7158,
+          "line": 7137,
+          "endLine": 7164,
           "exported": false,
           "params": [
             "reasoning",
@@ -64358,8 +64407,8 @@
         {
           "name": "renderAssistantAnswerContent",
           "kind": "arrow",
-          "line": 7160,
-          "endLine": 7206,
+          "line": 7166,
+          "endLine": 7212,
           "exported": false,
           "params": [
             "content",
@@ -64372,8 +64421,8 @@
         {
           "name": "renderRelayedSubagentCompletionHeader",
           "kind": "arrow",
-          "line": 7208,
-          "endLine": 7244,
+          "line": 7214,
+          "endLine": 7250,
           "exported": false,
           "params": [],
           "sps": false,
@@ -64382,8 +64431,8 @@
         {
           "name": "renderAssistantAnswerBubble",
           "kind": "arrow",
-          "line": 7246,
-          "endLine": 7270,
+          "line": 7252,
+          "endLine": 7276,
           "exported": false,
           "params": [
             "content",
@@ -64395,8 +64444,8 @@
         {
           "name": "renderSplitAssistantContent",
           "kind": "arrow",
-          "line": 7272,
-          "endLine": 7282,
+          "line": 7278,
+          "endLine": 7288,
           "exported": false,
           "params": [
             "rawContent",
@@ -64408,8 +64457,8 @@
         {
           "name": "renderStandardAssistantContent",
           "kind": "arrow",
-          "line": 7284,
-          "endLine": 7318,
+          "line": 7290,
+          "endLine": 7324,
           "exported": false,
           "params": [],
           "sps": false,

@@ -106,8 +106,13 @@ function verifyChecksum(filePath, expectedHash) {
 }
 
 /**
- * Extract archive to destination
- * Uses execFileSync with array arguments to avoid command injection
+ * @sps
+ * @what Extracts a downloaded Node.js archive into the destination directory using the platform's `tar` (bsdtar on Windows/macOS detects ZIP and gzip); passes arguments as an array to `execFileSync` to avoid command injection.
+ * @params archivePath - path to the downloaded archive file.
+ * @params destDir - directory to extract into (created when missing).
+ * @sideEffects Creates `destDir` when missing, spawns a `tar` subprocess that writes files under `destDir`, and logs progress.
+ * @returns None.
+ * @throws Propagates the `execFileSync` error when `tar` fails.
  */
 function extractArchive(archivePath, destDir) {
   console.log(`  Extracting to ${destDir}...`);
@@ -125,7 +130,11 @@ function extractArchive(archivePath, destDir) {
 }
 
 /**
- * Main download and setup function
+ * @sps
+ * @what Downloads, checksum-verifies and extracts the bundled Node.js binaries: creates the resources and temp directories, picks the current OS's platform (or all platforms with `ALL_PLATFORMS=1`), and for each platform skips work when already extracted, otherwise downloads, verifies the checksum and extracts under `resources/nodejs/<platform>`.
+ * @sideEffects Network downloads, filesystem reads/writes under `resources/nodejs` and `.temp`, checksum verification and console progress output.
+ * @returns None (resolves when every selected platform is processed).
+ * @throws Throws an Error when a platform's extracted archive does not contain the expected Node.js directory.
  */
 async function main() {
   console.log(`\nNode.js v${NODE_VERSION} Binary Downloader`);
