@@ -91,7 +91,6 @@ const KEY_FILES = [
 
 const DOC_ROLES = {
   'README.md': 'Main README: features, install, data location, local servers, commands, troubleshooting.',
-  'README_GITHUB.md': 'Short README variant.',
   'AGENTS.md': 'Guide for AI coding agents and contributors: architecture, data/secrets, conventions, rules.',
   'CONTRIBUTING.md': 'How to contribute.',
   'WINDOWS_PORT_CHANGES.md': 'Changelog of the Windows port.',
